@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#111214">
 <title>Preset Fusion</title>
-<!-- v2.1 -->
+<!-- v2.1.1 -->
 <style>
 :root{color-scheme:dark;--bg:#111214;--panel:#1b1d20;--line:#2c2f34;--fg:#eceef1;--dim:#9aa0a9;--acc:#e9b44c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -803,8 +803,8 @@ function setIntensity(k) {
 /* presets intégrés (builtin.js, facultatif) + presets importés, gardés sur l'appareil */
 const builtins = typeof BUILTIN === 'undefined' ? [] : BUILTIN.map(([f, t]) => parsePreset(t, f)).filter(Boolean);
 let hiddenB = store.get('hiddenBuiltins', []);
-/* l'ancienne version stockait aussi les presets intégrés : on reprend alors la version à jour */
-let mine = store.get('presets', []).filter(p => p && p.params && (p.v || !builtins.some(b => b.name === p.name))).map(p => Object.assign({}, p, { params: upgrade(p.params) }));
+/* l'ancienne version stockait aussi les presets intégrés : on reprend alors la version à jour (Quiro, retiré, ne revient pas) */
+let mine = store.get('presets', []).filter(p => p && p.params && (p.v || !(p.name === 'Quiro' || builtins.some(b => b.name === p.name)))).map(p => Object.assign({}, p, { params: upgrade(p.params) }));
 const allPresets = () => [...builtins.filter(b => !hiddenB.includes(b.name) && !mine.some(m => m.name === b.name)), ...mine];
 function savePresets() { if (!store.set('presets', mine) | !store.set('hiddenBuiltins', hiddenB)) toast("Stockage indisponible : les presets seront perdus en fermant l'appli"); }
 function addMine(pr) { mine = mine.filter(m => m.name !== pr.name); mine.push(pr); }
