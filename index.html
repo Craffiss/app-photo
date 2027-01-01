@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#111214">
 <title>Preset Fusion</title>
-<!-- v2 -->
+<!-- v2.1 -->
 <style>
 :root{color-scheme:dark;--bg:#111214;--panel:#1b1d20;--line:#2c2f34;--fg:#eceef1;--dim:#9aa0a9;--acc:#e9b44c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -26,6 +26,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,.btn:focus-within{
 #stage{grid-area:stage;position:relative;background:#000;overflow:hidden}
 #view{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%}
 #empty{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:var(--dim);text-align:center;padding:20px}
+#loupe{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;background:#000}
+#zoom.on{color:var(--acc);border-color:var(--acc)}
+#zoom{position:absolute;left:10px;bottom:10px;font-size:13px;padding:7px 12px;background:#000a}
 #cmp{position:absolute;right:10px;bottom:10px;font-size:13px;padding:7px 12px;background:#000a;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #strip{grid-area:strip;display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line)}
 #thumbs{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0}
@@ -100,6 +103,8 @@ progress{width:100%;accent-color:var(--acc);margin-top:10px}
   <canvas id="view" hidden></canvas>
   <div id="empty"><span>Ajoute des photos, puis choisis un preset.<br>Tout se passe sur ton appareil, rien n'est envoyé.</span><button class="pri" id="emptyAdd">Choisir des photos</button></div>
   <div id="cropOv" hidden><div id="cropBox"></div></div>
+  <canvas id="loupe" hidden></canvas>
+  <button id="zoom" aria-pressed="false" hidden>Loupe 100 %</button>
   <button id="cmp" hidden>Maintenir : avant</button>
 </div>
 
@@ -206,7 +211,7 @@ const neutral = () => ({
   pShadows: 0, pDarks: 0, pLights: 0, pHighs: 0, split: [25, 50, 75],
   cal: { hue: [0, 0, 0], sat: [0, 0, 0] },                                       // primaires R, V, B
   cg: { hue: [0, 0, 0, 0], sat: [0, 0, 0, 0], lum: [0, 0, 0, 0], bal: 0, blend: 50 }, // ombres, tons moyens, hautes lumières, global
-  vignette: 0, grain: 0, grainSize: 25
+  vignette: 0, grain: 0, grainSize: 25, grainRough: 50, grainColor: 25
 });
 /* clés mises à l'échelle par l'intensité ; le reste (teintes du grading, taille du grain…) est pris tel quel */
 const SCALARS = ['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks', 'clarity', 'temp', 'tint', 'vibrance', 'saturation',
@@ -229,14 +234,28 @@ const SAFE_PIX = 16777216, MAX_PIX = IOS ? 50e6 : 120e6; // en dessous de SAFE_P
 /* ---------- moteur ---------- */
 const LIN = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }
 const ENC = new Float32Array(4097); for (let i = 0; i <= 4096; i++) { const c = i / 4096; ENC[i] = c <= .0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - .055; }
-/* grain : bruit de valeur lissé sur deux grilles décalées/tournées + un peu de bruit fin, sans tuile répétée */
-const hash2 = (x, y, s) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + s) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296 - .5; };
-const vnoise = (u, v, s) => {
-  const xi = Math.floor(u), yi = Math.floor(v); let fx = u - xi, fy = v - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-  const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
-  const t = a + (b - a) * fx; return t + (c + (d - c) * fx - t) * fy;
-};
-const COS = Math.cos(.64), SIN = Math.sin(.64);
+/* grain argentique : tuile de grains irréguliers (ellipses molles, tailles et densités variées) semés au hasard.
+   Elle est relue sous plusieurs angles et échelles, ce qui masque toute répétition. */
+const GN = 1024; let GT = null;
+function grainTile() {
+  if (GT) return GT;
+  let seed = 20270101; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let q = Math.imul(seed ^ (seed >>> 15), 1 | seed); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.2832 * rnd()), a = new Float32Array(GN * GN), M = GN - 1;
+  for (let k = 0; k < 130000; k++) {
+    const x = rnd() * GN, y = rnd() * GN, R = Math.min(6, 1.9 * Math.exp(.36 * gauss())), e = .65 + .35 * rnd(), th = rnd() * 3.1416, c = Math.cos(th), s = Math.sin(th), d = (.6 + .8 * rnd()) * (rnd() < .62 ? 1 : -1), B = Math.ceil(R + 1);
+    for (let j = -B; j <= B; j++) for (let i = -B; i <= B; i++) {
+      const X = Math.floor(x) + i, Y = Math.floor(y) + j, dx = X - x, dy = Y - y, r = R + .7 - Math.hypot(dx * c + dy * s, (dy * c - dx * s) / e);
+      if (r > 0) a[(Y & M) * GN + (X & M)] -= d * (r > 1.4 ? 1 : r / 1.4);
+    }
+  }
+  let m = 0, v = 0; for (const q of a) m += q; m /= a.length; for (const q of a) v += (q - m) ** 2; v = Math.sqrt(v / a.length);
+  for (let i = 0; i < a.length; i++) a[i] = (a[i] - m) / v;
+  return GT = a;
+}
+function grainAt(a, u, v) {
+  const x = Math.floor(u), y = Math.floor(v), fx = u - x, fy = v - y, M = GN - 1, x0 = x & M, x1 = (x + 1) & M, y0 = (y & M) * GN, y1 = ((y + 1) & M) * GN;
+  const p = a[y0 + x0], q = a[y1 + x0], t = p + (a[y0 + x1] - p) * fx; return t + (q + (a[y1 + x1] - q) * fx - t) * fy;
+}
 
 function makeCurve(pts) {
   const p = [...pts].sort((a, b) => a[0] - b[0]), n = p.length;
@@ -333,15 +352,18 @@ function prepare(p, W, H, blur) {
   T.cal = calMatrix(p.cal); T.cg = gradeLut(p.cg);
   T.cla = blur ? p.clarity / 100 * .9 : 0; T.blur = blur;
   T.vig = p.vignette / 100;
-  const sz = Math.max(1.1, (.7 + p.grainSize / 100 * 2.6) * (Math.max(W, H) / 2800));
-  T.inv = 1 / sz; T.gAmp = p.grain / 100 * .11;
+  /* taille réelle du grain à cette définition ; sous ~1 px on borne la taille et on baisse l'amplitude,
+     comme le ferait une photo pleine définition réduite à l'écran */
+  const sz = (.7 + p.grainSize / 100 * 2.6) * (Math.max(W, H) / 2800), s1 = Math.max(.9, sz);
+  T.gAmp = p.grain / 100 * .115 * Math.max(.45, Math.min(1, sz / s1));
+  if (T.gAmp) { T.gt = grainTile(); T.gTone = Float32Array.from({ length: 256 }, (_, i) => { const l = i / 255; return T.gAmp * (.15 + .85 * (4 * l * (1 - l)) ** .7) * (1.12 - .3 * l); }); T.gs = 2.9 / s1; T.rough = p.grainRough / 100; T.gCol = p.saturation <= -100 ? 0 : p.grainColor / 100 * .7; }
   return T;
 }
 
-/* traite une bande de l'image ; yOff = position de la bande dans l'image complète */
-function process(img, yOff, T) {
+/* traite une bande de l'image ; xOff, yOff = position du morceau dans l'image complète */
+function process(img, yOff, T, xOff = 0) {
   const w0 = img.width, h0 = img.height, d = img.data;
-  const { W, H, ev, gr, gb, gg, sh, hi, wh, bl, cf, sat, vib, dh, ms, dl, lut, inv, gAmp, cal, cg, cla, blur, vig } = T;
+  const { W, H, ev, gr, gb, gg, sh, hi, wh, bl, cf, sat, vib, dh, ms, dl, lut, gt, gs, gTone, rough, gCol, gAmp, cal, cg, cla, blur, vig } = T;
   const er = ev * gr, eg = ev * gg, eb = ev * gb, q12 = v => ENC[v <= 0 ? 0 : v >= 1 ? 4096 : (v * 4096 + .5) | 0];
   for (let yy = 0; yy < h0; yy++) {
     const y = yy + yOff, vy = 2 * (y + .5) / H - 1;
@@ -358,7 +380,7 @@ function process(img, yOff, T) {
       const l = .2126 * r + .7152 * g + .0722 * b, il = 1 - l;
       let add = sh * il * il + hi * l * l + wh * l ** 4 + bl * il ** 4;
       if (cla) {
-        const u = clamp((x + .5) / W * blur.w - .5, 0, blur.w - 1), bx = u | 0, fx = u - bx, b1 = Math.min(bx + 1, blur.w - 1), a = blur.a;
+        const u = clamp((x + xOff + .5) / W * blur.w - .5, 0, blur.w - 1), bx = u | 0, fx = u - bx, b1 = Math.min(bx + 1, blur.w - 1), a = blur.a;
         const m = (a[by + bx] * (1 - fx) + a[by + b1] * fx) * (1 - fy) + (a[by1 + bx] * (1 - fx) + a[by1 + b1] * fx) * fy;
         const e = (.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255 - m;
         add += cla * e / (1 + 3 * Math.abs(e)) * 4 * l * il;
@@ -385,14 +407,21 @@ function process(img, yOff, T) {
       if (T.curve) { r = lut[0][(r * 1023 + .5) | 0]; g = lut[1][(g * 1023 + .5) | 0]; b = lut[2][(b * 1023 + .5) | 0]; }
       if (cg) { const k = (clamp(.2126 * r + .7152 * g + .0722 * b) * 256 + .5 | 0) * 3; r += cg[k]; g += cg[k + 1]; b += cg[k + 2]; }
       if (vig) {
-        const vx = 2 * (x + .5) / W - 1; let t = clamp((Math.sqrt((vx * vx + vy * vy) / 2) - .3) / .7); t = t * t * (3 - 2 * t) * vig;
+        const vx = 2 * (x + xOff + .5) / W - 1; let t = clamp((Math.sqrt((vx * vx + vy * vy) / 2) - .3) / .7); t = t * t * (3 - 2 * t) * vig;
         if (t < 0) { t = 1 + t * .85; r *= t; g *= t; b *= t; } else { r += (1 - r) * t; g += (1 - g) * t; b += (1 - b) * t; }
       }
       if (gAmp) {
-        const u = x * inv, v = y * inv;
-        const n = 4.4 * vnoise(u, v, 11) + 4.4 * vnoise((u * COS - v * SIN) * 1.7 + 50, (u * SIN + v * COS) * 1.7 + 50, 23) + .5 * hash2(x, y, 99);
-        const ll = .2126 * r + .7152 * g + .0722 * b, k = n * gAmp * (1 - .6 * (2 * ll - 1) ** 2);
-        r += k; g += k; b += k;
+        const X = x + xOff, u = X * gs, v = y * gs, ll = clamp(.2126 * r + .7152 * g + .0722 * b);
+        // grains fins (deux angles) + amas plus gros, qui dominent dans les ombres
+        const a1 = grainAt(gt, u * .9523 - v * .3051, u * .3051 + v * .9523), a2 = grainAt(gt, u * .305 - v * .84 + 311, u * .84 + v * .305 + 97), a3 = grainAt(gt, u * .27 + v * .31 + 701, v * .27 - u * .31 + 433);
+        const cl = rough * (.85 - .5 * ll), n = (.8 * a1 + .6 * a2 + cl * a3) / Math.sqrt(1 + cl * cl);
+        // visible surtout dans les tons moyens et sombres, s'éteint dans le blanc et le noir purs
+        const k = gTone[(ll * 255 + .5) | 0];
+        r += n * k; g += n * k; b += n * k;
+        if (gCol) { // chaque couche de couleur a son propre grain
+          const c1 = grainAt(gt, u * .62 + v * .33 + 173, v * .62 - u * .33 + 619) * k * gCol, c2 = grainAt(gt, u * .41 - v * .57 + 887, v * .41 + u * .57 + 251) * k * gCol;
+          r += c1; g -= .3 * c1 + .1 * c2; b += c2;
+        }
       }
       d[i] = clamp(r) * 255; d[i + 1] = clamp(g) * 255; d[i + 2] = clamp(b) * 255; // le tableau « clamped » arrondit déjà
     }
@@ -403,7 +432,7 @@ function process(img, yOff, T) {
 const view = $('#view'), vctx = ctx2d(view);
 let dirty = false, showBefore = false, fullMs = 0, fullT = 0;
 /* pendant un glissement : rendu demi-définition si l'appareil est lent, puis rendu complet */
-function schedule() { if (dirty) return; dirty = true; requestAnimationFrame(() => { dirty = false; render(fullMs > 40); }); }
+function schedule() { if (dirty) return; dirty = true; requestAnimationFrame(() => { dirty = false; render(!!loupe || fullMs > 40); }); }
 const imgData = (data, w, h) => new ImageData(data, w, h, P3 ? { colorSpace: 'display-p3' } : undefined);
 function develop(src, p, blur) {
   const out = imgData(new Uint8ClampedArray(src.data), src.width, src.height);
@@ -412,6 +441,7 @@ function develop(src, p, blur) {
 function render(draft) {
   const ph = photos[cur]; if (!ph) return;
   clearTimeout(fullT);
+  if (loupe) { if (draft) fullT = setTimeout(render, 160); else drawLoupe(); return; }
   if (showBefore) { vctx.putImageData(ph.src, 0, 0); return; }
   if (draft) {
     const o = develop(ph.lo, P, ph.blur), c = el('canvas', { width: o.width, height: o.height }); ctx2d(c).putImageData(o, 0, 0);
@@ -464,16 +494,44 @@ function rebuildSrc(ph) {
 function drawThumbs() {
   const n = photos.length, on = n > 0;
   $('#thumbs').replaceChildren(...photos.map((p, i) => el('button', { className: 'th' + (i === cur ? ' on' : ''), title: p.name, ariaLabel: p.name, onclick: () => select(i) }, [el('img', { src: p.thumb, alt: '' })])));
-  $('#strip').hidden = !on; $('#empty').hidden = on; view.hidden = !on; $('#cmp').hidden = !on || cropMode;
+  $('#strip').hidden = !on; $('#empty').hidden = on; view.hidden = !on; $('#cmp').hidden = $('#zoom').hidden = !on || cropMode;
   const l = $('#link'); l.hidden = n < 2; l.textContent = linked ? 'Réglages : toutes' : 'Réglages : cette photo'; l.setAttribute('aria-pressed', linked);
   $('#btnExport').disabled = !on; $('#btnExportAll').hidden = n < 2; $('#btnExportAll').textContent = `Exporter les ${n} photos`;
   $('#undo').disabled = hi <= 0; $('#redo').disabled = hi >= hist.length - 1;
 }
 function select(i) {
+  if (!loupe || loupe.ph !== photos[i]) closeLoupe();
   cur = i; const ph = photos[i];
   if (ph) { S = ph.look; P = S.P; rebuildSrc(ph); }
   setPick(false); drawThumbs(); syncAll(); drawCurve(); showBox(); drawPresets(); render();
 }
+
+/* ---------- loupe : morceau de la photo d'origine, 1 pixel photo = 1 pixel écran ---------- */
+let loupe = null;
+function closeLoupe() { if (!loupe) return; URL.revokeObjectURL(loupe.u); loupe = null; $('#loupe').hidden = true; $('#zoom').classList.remove('on'); $('#zoom').setAttribute('aria-pressed', false); }
+function drawLoupe() {
+  const { im, ph } = loupe, c = $('#loupe'), dpr = devicePixelRatio || 1, g = ph.geo, iw = im.naturalWidth, ih = im.naturalHeight, { Wr, Hr } = frameDims(iw, ih, g);
+  const W = Math.max(1, Math.round(g.cw * Wr)), H = Math.max(1, Math.round(g.ch * Hr)), w = Math.min(W, Math.round(c.clientWidth * dpr)), h = Math.min(H, Math.round(c.clientHeight * dpr));
+  const ox = Math.round(clamp(loupe.x * W - w / 2, 0, W - w)), oy = Math.round(clamp(loupe.y * H - h / 2, 0, H - h));
+  Object.assign(loupe, { W, H, x: (ox + w / 2) / W, y: (oy + h / 2) / H });
+  const o = el('canvas', { width: w, height: h }), x = ctx2d(o, true), s = geoScale(Wr, Hr, g.angle);
+  x.imageSmoothingQuality = 'high'; x.translate(Wr / 2 - Math.round(g.cx * Wr) - ox, Hr / 2 - Math.round(g.cy * Hr) - oy); x.rotate((g.r * 90 + g.angle) * Math.PI / 180); x.scale(s, s); x.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+  const d = x.getImageData(0, 0, w, h); if (!showBefore) process(d, oy, prepare(P, W, H, ph.blur), ox);
+  c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); c.style.transform = '';
+  ctx2d(c).putImageData(d, (c.width - w) >> 1, (c.height - h) >> 1);
+}
+$('#zoom').onclick = async () => {
+  if (loupe) { closeLoupe(); render(); return; }
+  const ph = photos[cur]; if (!ph) return; setPick(false); $('#zoom').disabled = true;
+  try { const r = await loadImg(ph.file); if (photos[cur] !== ph || cropMode) { URL.revokeObjectURL(r.u); return; }
+    loupe = { ...r, ph, x: .5, y: .5 }; $('#loupe').hidden = false; $('#zoom').classList.add('on'); $('#zoom').setAttribute('aria-pressed', true); render(); toast('Glisse pour te déplacer dans la photo');
+  } catch { toast('Photo illisible'); } finally { $('#zoom').disabled = false; }
+};
+{ const c = $('#loupe'); let p0 = null;
+  c.onpointerdown = e => { p0 = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => { if (p0) c.style.transform = `translate(${e.clientX - p0[0]}px,${e.clientY - p0[1]}px)`; };
+  c.onpointerup = c.onpointercancel = e => { if (!p0 || !loupe) return; const q = devicePixelRatio || 1; loupe.x -= (e.clientX - p0[0]) * q / loupe.W; loupe.y -= (e.clientY - p0[1]) * q / loupe.H; p0 = null; drawLoupe(); };
+  new ResizeObserver(() => { if (loupe) { clearTimeout(fullT); fullT = setTimeout(render, 160); } }).observe($('#stage')); }
 
 /* ---------- réglages liés / par photo, annuler / rétablir ---------- */
 let hist = [], hi = -1;
@@ -534,7 +592,7 @@ const many = (box, list) => list.forEach(([l, k, a = -100, b = 100, s = 1, d = 0
 many('#sLight', [['Exposition', 'exposure', -5, 5, .05], ['Contraste', 'contrast'], ['Hautes lumières', 'highlights'], ['Ombres', 'shadows'], ['Blancs', 'whites'], ['Noirs', 'blacks'], ['Clarté', 'clarity']]);
 many('#sColor', [['Température', 'temp'], ['Teinte', 'tint'], ['Vibrance', 'vibrance'], ['Saturation', 'saturation']]);
 many('#sParam', [['Hautes lumières', 'pHighs'], ['Tons clairs', 'pLights'], ['Tons foncés', 'pDarks'], ['Ombres', 'pShadows']]);
-many('#sFx', [['Grain', 'grain', 0], ['Taille du grain', 'grainSize', 0, 100, 1, 25], ['Vignettage', 'vignette']]);
+many('#sFx', [['Grain', 'grain', 0], ['Taille', 'grainSize', 0, 100, 1, 25], ['Irrégularité', 'grainRough', 0, 100, 1, 50], ['Grain couleur', 'grainColor', 0, 100, 1, 25], ['Vignettage', 'vignette']]);
 let band = 0, zone = 0;
 [['Teinte', 'hue'], ['Saturation', 'sat'], ['Luminance', 'lum']].forEach(([l, k]) =>
   slider($('#sHsl'), l, -100, 100, 1, () => P.hsl[k][band], v => P.hsl[k][band] = v));
@@ -560,7 +618,7 @@ const syncAll = () => { syncers.forEach(f => f()); $('#sInt').hidden = !S.base; 
 /* ---------- balance des blancs ---------- */
 let wbPick = false;
 const wbHint = $('#wbHint'), WB_TXT = wbHint.textContent;
-function setPick(on) { wbPick = on; $('#wbPick').classList.toggle('on', on); $('#stage').classList.toggle('pick', on); wbHint.textContent = on ? 'Touche une zone qui doit être grise ou blanche.' : WB_TXT; }
+function setPick(on) { if (on && loupe) { closeLoupe(); render(); } wbPick = on; $('#wbPick').classList.toggle('on', on); $('#stage').classList.toggle('pick', on); wbHint.textContent = on ? 'Touche une zone qui doit être grise ou blanche.' : WB_TXT; }
 function applyWB(R, G_, B) {
   if (R < 1e-4 || G_ < 1e-4 || B < 1e-4) return;
   const t = clamp((B - R) / (.3 * (R + B)), -1, 1), m = (R * (1 + .3 * t) + B * (1 - .3 * t)) / 2;
@@ -602,8 +660,8 @@ function fitAspect() {
   const w = Math.min(1, k), h = w / k; Object.assign(g, { cw: w, ch: h, cx: (1 - w) / 2, cy: (1 - h) / 2 });
 }
 function setCropMode(on) {
-  if (cropMode === on) return; cropMode = on; setPick(false);
-  cropOv.hidden = !on; $('#cmp').hidden = on || !photos[cur];
+  if (cropMode === on) return; cropMode = on; setPick(false); if (on) closeLoupe();
+  cropOv.hidden = !on; $('#cmp').hidden = $('#zoom').hidden = on || !photos[cur];
   if (photos[cur]) { rebuildSrc(photos[cur]); if (on) { placeOverlay(); showBox(); } render(); }
 }
 AR.forEach(([n, v]) => $('#arCh').append(el('button', { className: 'chip', textContent: n, onclick: () => { G().ar = v; fitAspect(); drawAr(); showBox(); commit(); } })));
@@ -680,7 +738,7 @@ $('#curveReset').onclick = () => { P.curves[chan] = idCurve(); drawCurve(); sche
 const MAP = { Exposure2012: 'exposure', Contrast2012: 'contrast', Highlights2012: 'highlights', Shadows2012: 'shadows', Whites2012: 'whites', Blacks2012: 'blacks', Clarity2012: 'clarity',
   IncrementalTemperature: 'temp', IncrementalTint: 'tint', Vibrance: 'vibrance', Saturation: 'saturation',
   ParametricShadows: 'pShadows', ParametricDarks: 'pDarks', ParametricLights: 'pLights', ParametricHighlights: 'pHighs',
-  PostCropVignetteAmount: 'vignette', GrainAmount: 'grain', GrainSize: 'grainSize' };
+  PostCropVignetteAmount: 'vignette', GrainAmount: 'grain', GrainSize: 'grainSize', GrainFrequency: 'grainRough' };
 /* réglages rangés dans des tableaux : clé Lightroom -> [groupe, liste, index] */
 const AMAP = { RedHue: ['cal', 'hue', 0], GreenHue: ['cal', 'hue', 1], BlueHue: ['cal', 'hue', 2], RedSaturation: ['cal', 'sat', 0], GreenSaturation: ['cal', 'sat', 1], BlueSaturation: ['cal', 'sat', 2],
   SplitToningShadowHue: ['cg', 'hue', 0], SplitToningShadowSaturation: ['cg', 'sat', 0], ColorGradeShadowLum: ['cg', 'lum', 0],
