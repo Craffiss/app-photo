@@ -6,8 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#111214">
-<title>Preset Fusion</title>
-<!-- v2.1.1 -->
+<meta name="apple-mobile-web-app-title" content="PhotoEdit">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>PhotoEdit</title>
+<!-- v2.2 -->
 <style>
 :root{color-scheme:dark;--bg:#111214;--panel:#1b1d20;--line:#2c2f34;--fg:#eceef1;--dim:#9aa0a9;--acc:#e9b44c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -93,7 +97,7 @@ progress{width:100%;accent-color:var(--acc);margin-top:10px}
 </head>
 <body>
 <header>
-  <h1>Preset Fusion</h1>
+  <h1>PhotoEdit</h1>
   <button class="ico" id="undo" aria-label="Annuler" title="Annuler" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button class="ico" id="redo" aria-label="Rétablir" title="Rétablir" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <label class="btn pri">Photos<input id="fPhotos" type="file" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>
