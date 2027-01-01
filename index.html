@@ -4,82 +4,125 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111214">
 <title>Preset Fusion</title>
+<!-- v2 -->
 <style>
-:root{--bg:#111214;--panel:#1b1d20;--line:#2c2f34;--fg:#eceef1;--dim:#8b919a;--acc:#e9b44c}
+:root{color-scheme:dark;--bg:#111214;--panel:#1b1d20;--line:#2c2f34;--fg:#eceef1;--dim:#9aa0a9;--acc:#e9b44c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,system-ui,sans-serif}
-body{display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding-top:env(safe-area-inset-top)}
-header{display:flex;gap:8px;align-items:center;padding:10px 14px}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:15px/1.4 -apple-system,system-ui,sans-serif}
+body{display:grid;height:100dvh;grid-template:"head" auto "stage" minmax(0,1fr) "strip" auto "panel" clamp(220px,36dvh,340px) "nav" auto/minmax(0,1fr);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+header{grid-area:head;display:flex;gap:8px;align-items:center;padding:8px 14px}
 header h1{font-size:16px;margin:0;flex:1;font-weight:600}
-button,.btn{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer}
+button,.btn{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer;touch-action:manipulation}
 button.pri,.btn.pri{background:var(--acc);color:#1a1300;border-color:var(--acc);font-weight:600}
-button:disabled{opacity:.4}
-#stage{position:relative;flex:0 0 auto;height:42vh;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
-#view{max-width:100%;max-height:100%;touch-action:none}
-#empty{position:absolute;color:var(--dim);text-align:center;padding:20px}
-#cmp{position:absolute;right:10px;bottom:10px;font-size:13px;padding:7px 12px;background:#000a;user-select:none;-webkit-user-select:none}
-#thumbs{display:flex;gap:6px;overflow-x:auto;padding:8px 14px}
-#thumbs img{height:48px;border-radius:6px;border:2px solid transparent;opacity:.7}
-#thumbs img.on{border-color:var(--acc);opacity:1}
-nav{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 8px}
-nav button{border:0;border-radius:0;background:none;color:var(--dim);padding:11px 12px;white-space:nowrap;border-bottom:2px solid transparent}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,.btn:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.ico{width:42px;height:40px;padding:0;display:grid;place-items:center}
+.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#stage{grid-area:stage;position:relative;background:#000;overflow:hidden}
+#view{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:var(--dim);text-align:center;padding:20px}
+#cmp{position:absolute;right:10px;bottom:10px;font-size:13px;padding:7px 12px;background:#000a;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#strip{grid-area:strip;display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line)}
+#thumbs{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0}
+.th{position:relative;flex:none;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:none;opacity:.6;line-height:0}
+.th img{height:44px;display:block}
+.th.on{border-color:var(--acc);opacity:1}
+#strip>button{font-size:13px;padding:8px 11px;flex:none}
+nav{grid-area:nav;display:flex;overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--line);padding:0 6px env(safe-area-inset-bottom)}
+nav::-webkit-scrollbar{display:none}
+nav button{border:0;border-radius:0;background:none;color:var(--dim);padding:13px 12px;white-space:nowrap;border-top:2px solid transparent;margin-top:-1px}
 nav button.on{color:var(--fg);border-color:var(--acc)}
-#panel{flex:1;overflow-y:auto;padding:12px 14px calc(20px + env(safe-area-inset-bottom))}
+#panel{grid-area:panel;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px 20px}
 .tab{display:none}.tab.on{display:block}
-.row{display:grid;grid-template-columns:92px 1fr 46px;gap:8px;align-items:center;margin:9px 0}
+h3{margin:20px 0 4px;font-size:14px}
+.tab>h3:first-child{margin-top:0}
+.row{display:grid;grid-template-columns:104px 1fr 50px;gap:8px;align-items:center;min-height:36px}
 .row label{color:var(--dim);font-size:13px}
-.row output{text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
-input[type=range]{width:100%;accent-color:var(--acc)}
+.row output{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;padding:8px 0;cursor:default}
+.row.mod output{color:var(--acc);cursor:pointer}
+input[type=range]{width:100%;height:30px;margin:0;accent-color:var(--acc);touch-action:pan-y}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.chip{padding:7px 11px;border-radius:999px;font-size:13px}
+.chip{padding:7px 12px;border-radius:999px;font-size:13px}
 .chip.on{border-color:var(--acc);color:var(--acc)}
-.sw{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid transparent}
+.sw{width:32px;height:32px;border-radius:50%;padding:0;border:2px solid transparent;box-shadow:inset 0 0 0 2px var(--bg)}
 .sw.on{border-color:#fff}
 .hint{color:var(--dim);font-size:12.5px;margin:8px 0}
-canvas#curve{width:min(100%,210px);aspect-ratio:1;background:#0c0d0e;border:1px solid var(--line);border-radius:8px;touch-action:none;display:block;margin:0 auto 4px}
+.warn{color:var(--acc)}
+canvas#curve{width:min(100%,230px);aspect-ratio:1;background:#0c0d0e;border:1px solid var(--line);border-radius:8px;touch-action:none;display:block;margin:0 auto 4px}
 #cropOv{position:absolute;pointer-events:none;touch-action:none}
 #cropBox{position:absolute;pointer-events:auto;touch-action:none;box-shadow:0 0 0 9999px #000a;border:1.5px solid #fff;cursor:move;
   background:linear-gradient(#fff4,#fff4) 33.3% 0/1px 100% no-repeat,linear-gradient(#fff4,#fff4) 66.6% 0/1px 100% no-repeat,
     linear-gradient(#fff4,#fff4) 0 33.3%/100% 1px no-repeat,linear-gradient(#fff4,#fff4) 0 66.6%/100% 1px no-repeat}
-#cropBox .h{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px}
+#cropBox .h{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px}
 #cropBox .h::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;background:#fff;border-radius:3px}
 #cropBox .h[data-h=nw]{left:0;top:0}#cropBox .h[data-h=n]{left:50%;top:0}#cropBox .h[data-h=ne]{left:100%;top:0}
 #cropBox .h[data-h=e]{left:100%;top:50%}#cropBox .h[data-h=se]{left:100%;top:100%}#cropBox .h[data-h=s]{left:50%;top:100%}
 #cropBox .h[data-h=sw]{left:0;top:100%}#cropBox .h[data-h=w]{left:0;top:50%}
 #cropBox.lock .h[data-h=n],#cropBox.lock .h[data-h=e],#cropBox.lock .h[data-h=s],#cropBox.lock .h[data-h=w]{display:none}
 #stage.pick #view{cursor:crosshair}
-.preset{display:flex;gap:6px;margin:6px 0}
-.preset .name{flex:1;text-align:left}
+#presetList{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:10px 0}
+.preset{position:relative;min-width:0}
+.preset .name{width:100%;height:100%;padding:0 0 7px;overflow:hidden;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.25;text-align:left}
+.preset .name canvas{width:100%;aspect-ratio:3/2;object-fit:cover;background:#0c0d0e;display:block}
+.preset .name span{padding:0 8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .preset .name.on{border-color:var(--acc);color:var(--acc)}
-select{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit}
-progress{width:100%;accent-color:var(--acc)}
+.preset .del{position:absolute;right:0;top:0;width:36px;height:36px;padding:0;border:0;background:none;display:grid;place-items:center}
+.preset .del i{width:22px;height:22px;border-radius:50%;background:#000b;display:grid;place-items:center;font:16px/1 system-ui}
+select{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;width:100%}
+.check{display:flex;gap:10px;align-items:center;min-height:40px;font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+progress{width:100%;accent-color:var(--acc);margin-top:10px}
+#toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:#000d;border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:13.5px;max-width:88vw;z-index:9;pointer-events:none;opacity:0;transition:opacity .2s}
+#toast.on{opacity:1}
+@media (min-width:860px),(orientation:landscape) and (max-height:500px){
+  body{grid-template:"head head" auto "stage nav" auto "stage panel" minmax(0,1fr) "strip panel" auto/minmax(0,1fr) clamp(320px,32vw,400px)}
+  nav{flex-wrap:wrap;border:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding:0 6px}
+  nav button{border-top:0;border-bottom:2px solid transparent;padding:10px 11px;margin:0 0 -1px}
+  #panel{border-left:1px solid var(--line)}#strip{border:0}
+}
+@media (orientation:landscape) and (max-height:500px){nav{flex-wrap:nowrap}}
 </style>
 </head>
 <body>
 <header>
   <h1>Preset Fusion</h1>
-  <label class="btn pri">Photos<input id="fPhotos" type="file" accept="image/*" multiple hidden></label>
+  <button class="ico" id="undo" aria-label="Annuler" title="Annuler" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="ico" id="redo" aria-label="Rétablir" title="Rétablir" disabled><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <label class="btn pri">Photos<input id="fPhotos" type="file" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>
 </header>
 
 <div id="stage">
-  <canvas id="view"></canvas>
-  <div id="empty">Ajoute des photos JPEG<br>puis importe tes presets (.xmp / .lrtemplate)</div>
+  <canvas id="view" hidden></canvas>
+  <div id="empty"><span>Ajoute des photos, puis choisis un preset.<br>Tout se passe sur ton appareil, rien n'est envoyé.</span><button class="pri" id="emptyAdd">Choisir des photos</button></div>
   <div id="cropOv" hidden><div id="cropBox"></div></div>
   <button id="cmp" hidden>Maintenir : avant</button>
 </div>
-<div id="thumbs"></div>
+
+<div id="strip" hidden>
+  <div id="thumbs"></div>
+  <button id="link" aria-pressed="true" hidden></button>
+  <button id="rmPhoto">Retirer</button>
+</div>
 
 <nav id="nav"></nav>
 <div id="panel">
 
   <section class="tab" data-tab="Presets">
-    <label class="btn">Importer des presets<input id="fPresets" type="file" multiple hidden></label>
-    <div class="hint">Fichiers .xmp ou .lrtemplate. Exposition, contraste, tons, HSL, courbes et grain sont lus ; les autres réglages Lightroom sont ignorés.</div>
+    <div id="sInt"></div>
     <div id="presetList"></div>
-    <div class="row"><label>Intensité</label><input id="intensity" type="range" min="0" max="100" value="100"><output>100</output></div>
-    <button id="resetAll">Tout réinitialiser</button>
     <div id="presetInfo" class="hint"></div>
+    <div class="chips">
+      <label class="btn">Importer<input id="fPresets" type="file" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>
+      <button id="savePreset">Enregistrer mes réglages</button>
+      <button id="resetAll">Tout réinitialiser</button>
+      <button id="restore" hidden>Remettre les presets intégrés</button>
+    </div>
+    <div class="hint">Fichiers .xmp ou .lrtemplate. Partout dans l'appli, touche une valeur orange pour la remettre à zéro.</div>
   </section>
 
   <section class="tab" data-tab="Lumière"><div id="sLight"></div></section>
@@ -88,10 +131,30 @@ progress{width:100%;accent-color:var(--acc)}
     <div class="chips"><button class="chip" id="wbPick">Pipette</button><button class="chip" id="wbAuto">Balance auto</button></div>
     <div class="hint" id="wbHint">Balance des blancs : pipette sur une zone grise ou blanche, ou réglage automatique.</div>
     <div id="sColor"></div>
-    <h3 style="margin:18px 0 4px;font-size:14px">HSL</h3>
+    <h3>TSL par couleur</h3>
     <div class="chips" id="bands"></div>
     <div id="sHsl"></div>
   </section>
+
+  <section class="tab" data-tab="Courbe">
+    <div class="chips" id="curveCh"></div>
+    <canvas id="curve"></canvas>
+    <div class="hint">Toucher pour ajouter un point, glisser pour le déplacer, double-toucher ou le sortir du cadre pour le supprimer.</div>
+    <button id="curveReset">Réinitialiser la courbe</button>
+    <h3>Courbe par zones</h3>
+    <div id="sParam"></div>
+  </section>
+
+  <section class="tab" data-tab="Étalonnage">
+    <h3>Color grading</h3>
+    <div class="chips" id="cgCh"></div>
+    <div id="sCg"></div>
+    <div id="sCgAll"></div>
+    <h3>Primaires RVB</h3>
+    <div id="sCal"></div>
+  </section>
+
+  <section class="tab" data-tab="Effets"><div id="sFx"></div></section>
 
   <section class="tab" data-tab="Recadrer">
     <div class="chips" id="arCh"></div>
@@ -100,30 +163,21 @@ progress{width:100%;accent-color:var(--acc)}
     <div class="hint">Glisse les coins ou l'intérieur du cadre sur la photo. Le recadrage est appliqué en quittant cet onglet.</div>
   </section>
 
-  <section class="tab" data-tab="Courbe">
-    <div class="chips" id="curveCh"></div>
-    <canvas id="curve"></canvas>
-    <div class="hint">Toucher pour ajouter un point, glisser pour le déplacer, double-toucher ou le sortir du cadre pour le supprimer.</div>
-    <button id="curveReset">Réinitialiser la courbe</button>
-  </section>
-
-  <section class="tab" data-tab="Grain"><div id="sGrain"></div></section>
-
   <section class="tab" data-tab="Export">
-    <div class="row" style="grid-template-columns:92px 1fr"><label>Format</label>
-      <select id="fmt">
-        <option value="jpg">JPEG</option>
-        <option value="png">PNG – sans perte (très lourd)</option>
-      </select></div>
-    <div class="row" id="qRow"><label>Qualité JPEG</label><input id="quality" type="range" min="70" max="100" value="92"><output>92</output></div>
-    <div class="hint">Résolution d'origine conservée (sauf photos dépassant la limite du navigateur, signalé). En JPEG, les EXIF de l'original (appareil, date, réglages, GPS) sont recopiés ; 90-92 % donne un poids proche de l'original sans perte visible.</div>
-    <button class="pri" id="btnExport">Exporter cette photo</button>
-    <button id="btnExportAll">Exporter toutes les photos</button>
+    <div class="row" style="grid-template-columns:104px 1fr;margin-bottom:8px"><label for="fmt">Format</label>
+      <select id="fmt"><option value="jpg">JPEG</option><option value="png">PNG, sans perte (très lourd)</option></select></div>
+    <div class="row" style="grid-template-columns:104px 1fr"><label for="size">Taille</label>
+      <select id="size"><option value="0">Pleine résolution</option><option value="4096">4096 px</option><option value="2560">2560 px</option><option value="2048">2048 px</option></select></div>
+    <div class="row" id="qRow"><label for="quality">Qualité JPEG</label><input id="quality" type="range" min="70" max="100" value="92"><output>92</output></div>
+    <label class="check" id="gpsRow"><input type="checkbox" id="noGps">Retirer la position GPS</label>
+    <div class="chips"><button class="pri" id="btnExport">Exporter cette photo</button><button id="btnExportAll">Exporter toutes les photos</button></div>
     <progress id="prog" value="0" max="1" hidden></progress>
-    <div id="expStatus" class="hint"></div>
-    <button id="btnSave" hidden>Enregistrer / Partager</button>
+    <div id="expStatus" class="hint" aria-live="polite"></div>
+    <button id="btnSave" class="pri" hidden>Enregistrer / Partager</button>
+    <div class="hint">En JPEG, les infos de prise de vue (appareil, date, réglages) sont conservées.</div>
   </section>
 </div>
+<div id="toast" role="status"></div>
 
 <script src="builtin.js" onerror="void 0"></script>
 <script>
@@ -133,8 +187,9 @@ const el = (t, props = {}, kids = []) => { const e = Object.assign(document.crea
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
 };
+let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
 
 /* ---------- état ---------- */
 const BANDS = ['Red', 'Orange', 'Yellow', 'Green', 'Aqua', 'Blue', 'Purple', 'Magenta'];
@@ -144,22 +199,32 @@ const BAND_HUE = [0, 30, 60, 120, 180, 240, 270, 300];
 const CURVE_CH = [['rgb', 'RVB', '#ddd'], ['r', 'R', '#f55'], ['g', 'V', '#5d5'], ['b', 'B', '#68f']];
 const idCurve = () => [[0, 0], [1, 1]];
 const neutral = () => ({
-  exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0,
+  exposure: 0, contrast: 0, highlights: 0, shadows: 0, whites: 0, blacks: 0, clarity: 0,
   temp: 0, tint: 0, vibrance: 0, saturation: 0,
   hsl: { hue: Array(8).fill(0), sat: Array(8).fill(0), lum: Array(8).fill(0) },
   curves: { rgb: idCurve(), r: idCurve(), g: idCurve(), b: idCurve() },
-  grain: 0, grainSize: 25
+  pShadows: 0, pDarks: 0, pLights: 0, pHighs: 0, split: [25, 50, 75],
+  cal: { hue: [0, 0, 0], sat: [0, 0, 0] },                                       // primaires R, V, B
+  cg: { hue: [0, 0, 0, 0], sat: [0, 0, 0, 0], lum: [0, 0, 0, 0], bal: 0, blend: 50 }, // ombres, tons moyens, hautes lumières, global
+  vignette: 0, grain: 0, grainSize: 25
 });
-let P = neutral();
-let presets = store.get('presets', []);
-let activePreset = -1, base = null;
-const photos = []; let cur = -1;
+/* clés mises à l'échelle par l'intensité ; le reste (teintes du grading, taille du grain…) est pris tel quel */
+const SCALARS = ['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks', 'clarity', 'temp', 'tint', 'vibrance', 'saturation',
+  'pShadows', 'pDarks', 'pLights', 'pHighs', 'vignette', 'grain'];
+const ARRAYS = [['hsl', 'hue'], ['hsl', 'sat'], ['hsl', 'lum'], ['cal', 'hue'], ['cal', 'sat'], ['cg', 'sat'], ['cg', 'lum']];
+const clone = o => JSON.parse(JSON.stringify(o));
+/* complète les presets enregistrés par une ancienne version */
+const upgrade = p => { const n = neutral(); return Object.assign(n, clone(p), { cal: Object.assign(n.cal, p.cal), cg: Object.assign(n.cg, p.cg) }); };
+const newLook = () => ({ P: neutral(), base: null, name: '', k: 1 });
+let S = newLook(), P = S.P;            // réglages affichés (ceux de la photo courante)
+let linked = true;                     // vrai : toutes les photos partagent les mêmes réglages
+const photos = []; let cur = -1, uid = 0;
 
 /* ---------- canvas / espace colorimétrique ---------- */
 const P3 = (() => { try { return document.createElement('canvas').getContext('2d', { colorSpace: 'display-p3' }).getContextAttributes().colorSpace === 'display-p3'; } catch { return false; } })();
 const ctx2d = (c, rf) => c.getContext('2d', Object.assign({ willReadFrequently: !!rf }, P3 ? { colorSpace: 'display-p3' } : {}));
 const IOS = /iP(hone|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const MAX_PIX = IOS || /^((?!chrome|android).)*safari/i.test(navigator.userAgent) ? 16777216 : 120e6;
+const SAFE_PIX = 16777216, MAX_PIX = IOS ? 50e6 : 120e6; // en dessous de SAFE_PIX tous les navigateurs suivent
 
 /* ---------- moteur ---------- */
 const LIN = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }
@@ -194,13 +259,62 @@ function makeCurve(pts) {
 }
 const isId = pts => pts.length === 2 && pts[0][0] === 0 && pts[0][1] === 0 && pts[1][0] === 1 && pts[1][1] === 1;
 
-function prepare(p, longSide) {
-  const T = { p };
+/* courbe paramétrique : une bosse par zone, rendue monotone */
+function paramCurve(p) {
+  if (!p.pShadows && !p.pDarks && !p.pLights && !p.pHighs) return null;
+  const [a, b, c] = p.split.map(v => v / 100), Z = [[0, b, p.pShadows], [a * .3, c, p.pDarks], [a, 1 - (1 - c) * .3, p.pLights], [b, 1, p.pHighs]];
+  const l = new Float32Array(1024); let top = 0;
+  for (let i = 0; i < 1024; i++) {
+    const x = i / 1023; let y = x;
+    for (const [u, v, k] of Z) if (k && x > u && x < v) y += k / 100 * .25 * (v - u) * Math.sin(Math.PI * (x - u) / (v - u)) ** 2;
+    l[i] = top = Math.max(top, clamp(y));
+  }
+  return x => l[(x * 1023 + .5) | 0];
+}
+/* étalonnage des primaires : matrice en lumière linéaire, le gris reste gris */
+function calMatrix(cal) {
+  if (![...cal.hue, ...cal.sat].some(v => v)) return null;
+  const Y = [.2126, .7152, .0722], M = [[], [], []];
+  for (let c = 0; c < 3; c++) {
+    const v = [0, 0, 0], h = cal.hue[c] / 100 * .3, s = 1 + cal.sat[c] / 100 * .35; v[c] = 1;
+    v[(c + (h > 0 ? 1 : 2)) % 3] += Math.abs(h);
+    const l = v[0] * Y[0] + v[1] * Y[1] + v[2] * Y[2];
+    for (let r = 0; r < 3; r++) M[r][c] = l + (v[r] - l) * s;
+  }
+  return M.flatMap(r => { const t = r[0] + r[1] + r[2]; return r.map(v => v / t); });
+}
+/* color grading : décalage RVB tabulé selon la luminosité */
+function gradeLut(g) {
+  if (![...g.sat, ...g.lum].some(v => v)) return null;
+  const l = new Float32Array(257 * 3), e = 3 - 2 * g.blend / 100, ga = 2 ** (-g.bal / 100);
+  const tint = g.hue.map((h, i) => {
+    const f = n => { const k = (n + h / 30) % 12; return .5 - .5 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }, c = [f(0), f(8), f(4)];
+    const y = .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; return c.map(v => (v - y) * g.sat[i] / 100 * .2);
+  });
+  for (let i = 0; i <= 256; i++) {
+    const v = i / 256, x = v ** ga, w = [(1 - x) ** e, 4 * x * (1 - x), x ** e, 1], edge = Math.min(1, v * 6, (1 - v) * 6);
+    for (let z = 0; z < 4; z++) for (let c = 0; c < 3; c++) l[i * 3 + c] += w[z] * (tint[z][c] * edge + g.lum[z] / 100 * .2 * edge);
+  }
+  return l;
+}
+/* luminance floutée en basse définition, pour la clarté */
+function blurMap(cv) {
+  const s = 160 / Math.max(cv.width, cv.height), w = Math.max(2, Math.round(cv.width * s)), h = Math.max(2, Math.round(cv.height * s));
+  const c = el('canvas', { width: w, height: h }), x = ctx2d(c, true); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data; let a = new Float32Array(w * h), b = new Float32Array(w * h);
+  for (let i = 0; i < a.length; i++) a[i] = (.2126 * d[i * 4] + .7152 * d[i * 4 + 1] + .0722 * d[i * 4 + 2]) / 255;
+  const R = 4, pass = (src, dst, n, m, sn, sm) => { for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { let t = 0; for (let k = -R; k <= R; k++) t += src[clamp(i + k, 0, n - 1) * sn + j * sm]; dst[i * sn + j * sm] = t / (2 * R + 1); } };
+  for (let k = 0; k < 2; k++) { pass(a, b, w, h, 1, w); pass(b, a, h, w, w, 1); }
+  return { a, w, h };
+}
+
+function prepare(p, W, H, blur) {
+  const T = { p, W, H };
   T.ev = 2 ** p.exposure;
   T.gr = 1 + p.temp / 100 * .3; T.gb = 1 - p.temp / 100 * .3; T.gg = 1 - p.tint / 100 * .2;
   T.sh = p.shadows / 100 * .3; T.hi = p.highlights / 100 * .3; T.wh = p.whites / 100 * .2; T.bl = p.blacks / 100 * .2;
-  const c = p.contrast / 100; T.cf = c >= 0 ? 1 + c * .7 : 1 + c * .8;
-  T.sat = 1 + p.saturation / 100; T.vib = p.vibrance / 100;
+  const c = p.contrast / 100; T.cf = Math.max(.05, c >= 0 ? 1 + c * .7 : 1 + c * .8);
+  T.sat = Math.max(0, 1 + p.saturation / 100); T.vib = p.vibrance / 100;
   const h = p.hsl, any = [...h.hue, ...h.sat, ...h.lum].some(v => v);
   T.color = any || p.saturation || p.vibrance;
   T.dh = new Float32Array(360); T.ms = new Float32Array(360); T.dl = new Float32Array(360);
@@ -211,76 +325,110 @@ function prepare(p, longSide) {
     const L = arr => arr[i] + (arr[j] - arr[i]) * t;
     T.dh[a] = L(h.hue) / 100 * 30; T.ms[a] = 1 + L(h.sat) / 100; T.dl[a] = L(h.lum) / 100 * .25;
   }
-  const cv = p.curves; T.curve = CURVE_CH.some(([k]) => !isId(cv[k]));
+  const cv = p.curves, par = paramCurve(p); T.curve = par || CURVE_CH.some(([k]) => !isId(cv[k]));
   if (T.curve) {
     const f0 = makeCurve(cv.rgb), fs = ['r', 'g', 'b'].map(k => makeCurve(cv[k]));
-    T.lut = fs.map(f => { const l = new Float32Array(1024); for (let i = 0; i < 1024; i++) l[i] = clamp(f(clamp(f0(i / 1023)))); return l; });
+    T.lut = fs.map(f => { const l = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 1023; l[i] = clamp(f(clamp(f0(par ? par(x) : x)))); } return l; });
   }
-  const sz = Math.max(1.1, (.7 + p.grainSize / 100 * 2.6) * (longSide / 2800));
+  T.cal = calMatrix(p.cal); T.cg = gradeLut(p.cg);
+  T.cla = blur ? p.clarity / 100 * .9 : 0; T.blur = blur;
+  T.vig = p.vignette / 100;
+  const sz = Math.max(1.1, (.7 + p.grainSize / 100 * 2.6) * (Math.max(W, H) / 2800));
   T.inv = 1 / sz; T.gAmp = p.grain / 100 * .11;
   return T;
 }
 
-function process(img, y0, y1, T) {
-  const W = img.width, d = img.data, p = T.p;
-  const { ev, gr, gb, gg, sh, hi, wh, bl, cf, sat, vib, dh, ms, dl, lut, inv, gAmp } = T;
-  for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) {
-    const i = (y * W + x) * 4;
-    let r = ENC[Math.min(4095, (LIN[d[i]] * ev * gr * 4095 + .5) | 0)];
-    let g = ENC[Math.min(4095, (LIN[d[i + 1]] * ev * gg * 4095 + .5) | 0)];
-    let b = ENC[Math.min(4095, (LIN[d[i + 2]] * ev * gb * 4095 + .5) | 0)];
-    const l = .2126 * r + .7152 * g + .0722 * b, il = 1 - l;
-    const add = sh * il * il + hi * l * l + wh * l ** 4 + bl * il ** 4;
-    r += add; g += add; b += add;
-    if (cf !== 1) { r = .5 + (r - .5) * cf; g = .5 + (g - .5) * cf; b = .5 + (b - .5) * cf; }
-    r = clamp(r); g = clamp(g); b = clamp(b);
-    if (T.color) {
-      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), dd = mx - mn;
-      if (dd > 1e-5) {
-        let L = (mx + mn) / 2, s = L > .5 ? dd / (2 - mx - mn) : dd / (mx + mn), h;
-        if (mx === r) h = ((g - b) / dd) % 6; else if (mx === g) h = (b - r) / dd + 2; else h = (r - g) / dd + 4;
-        h *= 60; if (h < 0) h += 360;
-        const hi_ = Math.min(359, h | 0);
-        h += dh[hi_]; h = ((h % 360) + 360) % 360;
-        s = clamp(s * ms[hi_] * sat * (1 + vib * (1 - s)));
-        L = clamp(L + dl[hi_] * s);
-        const q = L < .5 ? L * (1 + s) : L + s - L * s, pp = 2 * L - q, hh = h / 360;
-        const f = t => { t = t < 0 ? t + 1 : t > 1 ? t - 1 : t; return t < 1 / 6 ? pp + (q - pp) * 6 * t : t < .5 ? q : t < 2 / 3 ? pp + (q - pp) * (2 / 3 - t) * 6 : pp; };
-        r = f(hh + 1 / 3); g = f(hh); b = f(hh - 1 / 3);
+/* traite une bande de l'image ; yOff = position de la bande dans l'image complète */
+function process(img, yOff, T) {
+  const w0 = img.width, h0 = img.height, d = img.data;
+  const { W, H, ev, gr, gb, gg, sh, hi, wh, bl, cf, sat, vib, dh, ms, dl, lut, inv, gAmp, cal, cg, cla, blur, vig } = T;
+  const er = ev * gr, eg = ev * gg, eb = ev * gb, q12 = v => ENC[v <= 0 ? 0 : v >= 1 ? 4096 : (v * 4096 + .5) | 0];
+  for (let yy = 0; yy < h0; yy++) {
+    const y = yy + yOff, vy = 2 * (y + .5) / H - 1;
+    let by = 0, by1 = 0, fy = 0;
+    if (cla) { const v = clamp((y + .5) / H * blur.h - .5, 0, blur.h - 1); by = v | 0; fy = v - by; by1 = Math.min(by + 1, blur.h - 1) * blur.w; by *= blur.w; }
+    for (let x = 0; x < w0; x++) {
+      const i = (yy * w0 + x) * 4;
+      let r = LIN[d[i]] * er, g = LIN[d[i + 1]] * eg, b = LIN[d[i + 2]] * eb;
+      if (cal) {
+        const R = r < 1 ? r : 1, G = g < 1 ? g : 1, B = b < 1 ? b : 1;
+        r = cal[0] * R + cal[1] * G + cal[2] * B; g = cal[3] * R + cal[4] * G + cal[5] * B; b = cal[6] * R + cal[7] * G + cal[8] * B;
       }
+      r = q12(r); g = q12(g); b = q12(b);
+      const l = .2126 * r + .7152 * g + .0722 * b, il = 1 - l;
+      let add = sh * il * il + hi * l * l + wh * l ** 4 + bl * il ** 4;
+      if (cla) {
+        const u = clamp((x + .5) / W * blur.w - .5, 0, blur.w - 1), bx = u | 0, fx = u - bx, b1 = Math.min(bx + 1, blur.w - 1), a = blur.a;
+        const m = (a[by + bx] * (1 - fx) + a[by + b1] * fx) * (1 - fy) + (a[by1 + bx] * (1 - fx) + a[by1 + b1] * fx) * fy;
+        const e = (.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255 - m;
+        add += cla * e / (1 + 3 * Math.abs(e)) * 4 * l * il;
+      }
+      r += add; g += add; b += add;
+      if (cf !== 1) { r = .5 + (r - .5) * cf; g = .5 + (g - .5) * cf; b = .5 + (b - .5) * cf; }
+      r = clamp(r); g = clamp(g); b = clamp(b);
+      if (T.color) {
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), dd = mx - mn;
+        if (dd > 1e-5) {
+          let L = (mx + mn) / 2, s = L > .5 ? dd / (2 - mx - mn) : dd / (mx + mn), h;
+          if (mx === r) h = ((g - b) / dd) % 6; else if (mx === g) h = (b - r) / dd + 2; else h = (r - g) / dd + 4;
+          h *= 60; if (h < 0) h += 360;
+          const hi_ = Math.min(359, h | 0);
+          h += dh[hi_]; h = ((h % 360) + 360) % 360;
+          const s0 = s;
+          s = clamp(s * ms[hi_] * sat * (1 + vib * (1 - s)));
+          L = clamp(L + dl[hi_] * s0);
+          const q = L < .5 ? L * (1 + s) : L + s - L * s, pp = 2 * L - q, hh = h / 360;
+          const f = t => { t = t < 0 ? t + 1 : t > 1 ? t - 1 : t; return t < 1 / 6 ? pp + (q - pp) * 6 * t : t < .5 ? q : t < 2 / 3 ? pp + (q - pp) * (2 / 3 - t) * 6 : pp; };
+          r = f(hh + 1 / 3); g = f(hh); b = f(hh - 1 / 3);
+        }
+      }
+      if (T.curve) { r = lut[0][(r * 1023 + .5) | 0]; g = lut[1][(g * 1023 + .5) | 0]; b = lut[2][(b * 1023 + .5) | 0]; }
+      if (cg) { const k = (clamp(.2126 * r + .7152 * g + .0722 * b) * 256 + .5 | 0) * 3; r += cg[k]; g += cg[k + 1]; b += cg[k + 2]; }
+      if (vig) {
+        const vx = 2 * (x + .5) / W - 1; let t = clamp((Math.sqrt((vx * vx + vy * vy) / 2) - .3) / .7); t = t * t * (3 - 2 * t) * vig;
+        if (t < 0) { t = 1 + t * .85; r *= t; g *= t; b *= t; } else { r += (1 - r) * t; g += (1 - g) * t; b += (1 - b) * t; }
+      }
+      if (gAmp) {
+        const u = x * inv, v = y * inv;
+        const n = 4.4 * vnoise(u, v, 11) + 4.4 * vnoise((u * COS - v * SIN) * 1.7 + 50, (u * SIN + v * COS) * 1.7 + 50, 23) + .5 * hash2(x, y, 99);
+        const ll = .2126 * r + .7152 * g + .0722 * b, k = n * gAmp * (1 - .6 * (2 * ll - 1) ** 2);
+        r += k; g += k; b += k;
+      }
+      d[i] = clamp(r) * 255; d[i + 1] = clamp(g) * 255; d[i + 2] = clamp(b) * 255; // le tableau « clamped » arrondit déjà
     }
-    if (T.curve) { r = lut[0][(r * 1023 + .5) | 0]; g = lut[1][(g * 1023 + .5) | 0]; b = lut[2][(b * 1023 + .5) | 0]; }
-    if (gAmp) {
-      const u = x * inv, v = y * inv;
-      const n = 4.4 * vnoise(u, v, 11) + 4.4 * vnoise((u * COS - v * SIN) * 1.7 + 50, (u * SIN + v * COS) * 1.7 + 50, 23) + .5 * hash2(x, y, 99);
-      const ll = .2126 * r + .7152 * g + .0722 * b, w = 1 - .6 * (2 * ll - 1) ** 2, k = n * gAmp * w;
-      r += k; g += k; b += k;
-    }
-    d[i] = clamp(r) * 255 + .5; d[i + 1] = clamp(g) * 255 + .5; d[i + 2] = clamp(b) * 255 + .5;
   }
 }
 
 /* ---------- aperçu ---------- */
 const view = $('#view'), vctx = ctx2d(view);
-let dirty = false, showBefore = false;
-function schedule() { if (dirty) return; dirty = true; requestAnimationFrame(() => { dirty = false; render(); }); }
-function render() {
-  const ph = photos[cur]; if (!ph) return;
-  if (showBefore) { vctx.putImageData(ph.src, 0, 0); return; }
-  const out = new ImageData(new Uint8ClampedArray(ph.src.data), ph.src.width, ph.src.height, P3 ? { colorSpace: 'display-p3' } : undefined);
-  process(out, 0, out.height, prepare(P, Math.max(out.width, out.height)));
-  vctx.putImageData(out, 0, 0);
+let dirty = false, showBefore = false, fullMs = 0, fullT = 0;
+/* pendant un glissement : rendu demi-définition si l'appareil est lent, puis rendu complet */
+function schedule() { if (dirty) return; dirty = true; requestAnimationFrame(() => { dirty = false; render(fullMs > 40); }); }
+const imgData = (data, w, h) => new ImageData(data, w, h, P3 ? { colorSpace: 'display-p3' } : undefined);
+function develop(src, p, blur) {
+  const out = imgData(new Uint8ClampedArray(src.data), src.width, src.height);
+  process(out, 0, prepare(p, out.width, out.height, blur)); return out;
 }
-const loadImg = file => new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => res({ im, u }); im.onerror = rej; im.src = u; });
+function render(draft) {
+  const ph = photos[cur]; if (!ph) return;
+  clearTimeout(fullT);
+  if (showBefore) { vctx.putImageData(ph.src, 0, 0); return; }
+  if (draft) {
+    const o = develop(ph.lo, P, ph.blur), c = el('canvas', { width: o.width, height: o.height }); ctx2d(c).putImageData(o, 0, 0);
+    vctx.drawImage(c, 0, 0, view.width, view.height); fullT = setTimeout(render, 140); return;
+  }
+  const t = performance.now(); vctx.putImageData(develop(ph.src, P, ph.blur), 0, 0); fullMs = performance.now() - t;
+}
+const loadImg = file => new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => res({ im, u }); im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('image illisible')); }; im.src = u; });
 
 async function addPhoto(file) {
   const { im, u } = await loadImg(file);
   const s = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight));
   const w = Math.max(1, Math.round(im.naturalWidth * s)), h = Math.max(1, Math.round(im.naturalHeight * s));
   const c = el('canvas', { width: w, height: h }), cx = ctx2d(c, true);
-  cx.drawImage(im, 0, 0, w, h);
-  const t = el('canvas', { width: 96, height: Math.round(96 * h / w) }); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-  const ph = { file, name: file.name.replace(/\.[^.]+$/, ''), cv: c, geo: newGeo(), thumb: t.toDataURL('image/jpeg', .7) };
+  cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, w, h);
+  const t = el('canvas', { width: 96, height: Math.max(1, Math.round(96 * h / w)) }); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  const ph = { id: ++uid, file, name: file.name.replace(/\.[^.]+$/, ''), cv: c, geo: newGeo(), look: linked ? clone(S) : newLook(), thumb: t.toDataURL('image/jpeg', .7) };
   rebuildSrc(ph); photos.push(ph);
   URL.revokeObjectURL(u);
 }
@@ -307,24 +455,62 @@ function drawGeo(img, iw, ih, g, k) {
 }
 function rebuildSrc(ph) {
   const g = cropMode ? Object.assign({}, ph.geo, { cx: 0, cy: 0, cw: 1, ch: 1 }) : ph.geo;
-  const c = drawGeo(ph.cv, ph.cv.width, ph.cv.height, g, 1);
+  const c = drawGeo(ph.cv, ph.cv.width, ph.cv.height, g, 1), w = Math.max(1, c.width >> 1), h = Math.max(1, c.height >> 1);
   ph.src = ctx2d(c, true).getImageData(0, 0, c.width, c.height);
+  const lo = el('canvas', { width: w, height: h }), lx = ctx2d(lo, true); lx.drawImage(c, 0, 0, w, h); ph.lo = lx.getImageData(0, 0, w, h);
+  ph.blur = blurMap(c);
   if (photos[cur] === ph) { view.width = ph.src.width; view.height = ph.src.height; placeOverlay(); }
 }
 function drawThumbs() {
-  const box = $('#thumbs'); box.replaceChildren();
-  photos.forEach((p, i) => box.append(el('img', { src: p.thumb, className: i === cur ? 'on' : '', onclick: () => select(i) })));
+  const n = photos.length, on = n > 0;
+  $('#thumbs').replaceChildren(...photos.map((p, i) => el('button', { className: 'th' + (i === cur ? ' on' : ''), title: p.name, ariaLabel: p.name, onclick: () => select(i) }, [el('img', { src: p.thumb, alt: '' })])));
+  $('#strip').hidden = !on; $('#empty').hidden = on; view.hidden = !on; $('#cmp').hidden = !on || cropMode;
+  const l = $('#link'); l.hidden = n < 2; l.textContent = linked ? 'Réglages : toutes' : 'Réglages : cette photo'; l.setAttribute('aria-pressed', linked);
+  $('#btnExport').disabled = !on; $('#btnExportAll').hidden = n < 2; $('#btnExportAll').textContent = `Exporter les ${n} photos`;
+  $('#undo').disabled = hi <= 0; $('#redo').disabled = hi >= hist.length - 1;
 }
 function select(i) {
-  cur = i; const ph = photos[i]; rebuildSrc(ph);
-  $('#empty').hidden = true; $('#cmp').hidden = cropMode; drawThumbs(); syncAll(); showBox(); render();
+  cur = i; const ph = photos[i];
+  if (ph) { S = ph.look; P = S.P; rebuildSrc(ph); }
+  setPick(false); drawThumbs(); syncAll(); drawCurve(); showBox(); drawPresets(); render();
 }
-$('#fPhotos').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = '';
-  const first = photos.length;
-  for (const f of files) { try { await addPhoto(f); } catch { alert('Image illisible : ' + f.name); } }
-  if (photos.length > first) select(first);
+
+/* ---------- réglages liés / par photo, annuler / rétablir ---------- */
+let hist = [], hi = -1;
+function snap() { return JSON.stringify({ linked, S, ph: photos.map(p => [p.id, p.look, p.geo]) }); }
+function commit() {
+  if (linked) photos.forEach((p, i) => { if (i !== cur) p.look = clone(S); });
+  const s = snap(); if (s === hist[hi]) return;
+  hist = hist.slice(Math.max(0, hi - 48), hi + 1); hist.push(s); hi = hist.length - 1; drawThumbs();
+}
+function travel(d) {
+  if (hi + d < 0 || hi + d >= hist.length) return;
+  hi += d; const o = JSON.parse(hist[hi]), by = new Map(o.ph.map(e => [e[0], e])); linked = o.linked;
+  photos.forEach(p => { const e = by.get(p.id); if (e) { p.look = e[1]; p.geo = e[2]; } else if (linked) p.look = clone(o.S); });
+  if (!photos.length) { S = o.S; P = S.P; }
+  select(cur);
+}
+$('#undo').onclick = () => travel(-1); $('#redo').onclick = () => travel(1);
+addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); } });
+$('#link').onclick = () => {
+  linked = !linked; commit(); drawThumbs();
+  toast(linked ? 'Réglages de cette photo copiés sur toutes' : 'Les réglages ne touchent plus que cette photo');
 };
+$('#rmPhoto').onclick = () => { if (!photos[cur]) return; photos.splice(cur, 1); select(Math.min(cur, photos.length - 1)); };
+
+async function addFiles(files) {
+  const first = photos.length, bad = [];
+  for (const f of files) { try { await addPhoto(f); } catch { bad.push(f.name); } }
+  if (photos.length > first) { select(first); commit(); }
+  if (bad.length) toast('Image illisible : ' + bad.join(', '));
+}
+$('#fPhotos').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addFiles(f); };
+$('#emptyAdd').onclick = () => $('#fPhotos').click();
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => {
+  e.preventDefault(); const f = [...e.dataTransfer.files], pr = f.filter(x => /\.(xmp|lrtemplate)$/i.test(x.name));
+  if (pr.length) importPresets(pr); const im = f.filter(x => !pr.includes(x)); if (im.length) addFiles(im);
+});
 const cmp = $('#cmp');
 cmp.onpointerdown = () => { showBefore = true; render(); };
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => cmp.addEventListener(ev, () => { if (showBefore) { showBefore = false; render(); } }));
@@ -332,30 +518,44 @@ cmp.oncontextmenu = e => e.preventDefault();
 
 /* ---------- sliders ---------- */
 const syncers = [];
-function slider(box, label, min, max, step, get, set) {
-  const inp = el('input', { type: 'range', min, max, step }), out = el('output');
-  const upd = () => { inp.value = get(); out.textContent = (+get()).toFixed(step < 1 ? 2 : 0); };
-  inp.oninput = () => { set(+inp.value); out.textContent = (+inp.value).toFixed(step < 1 ? 2 : 0); schedule(); };
-  const lb = el('label', { textContent: label, ondblclick: () => { set(0); upd(); schedule(); } });
-  box.append(el('div', { className: 'row' }, [lb, inp, out]));
-  syncers.push(upd); upd();
+function slider(box, label, min, max, step, get, set, def = 0) {
+  const fmt = v => { const s = (+v).toFixed(step < 1 ? (step < .1 ? 2 : 1) : 0); return +s === 0 ? '0' : s; };
+  const inp = el('input', { type: 'range', min, max, step, ariaLabel: label }), out = el('output', { title: 'Toucher pour réinitialiser' });
+  const row = el('div', { className: 'row' }, [el('label', { textContent: label }), inp, out]);
+  const show = () => { out.textContent = fmt(get()); row.classList.toggle('mod', Math.abs(get() - def) > 1e-6); };
+  const upd = () => { inp.value = get(); show(); };
+  inp.oninput = () => { set(+inp.value); show(); schedule(); };
+  inp.onchange = commit;
+  out.onclick = () => { if (Math.abs(get() - def) < 1e-6) return; set(def); upd(); schedule(); commit(); };
+  box.append(row); syncers.push(upd); upd();
 }
 const prop = k => [() => P[k], v => P[k] = v];
-[['Exposition', 'exposure', -5, 5, .05], ['Contraste', 'contrast', -100, 100, 1], ['Hautes lumières', 'highlights', -100, 100, 1],
- ['Ombres', 'shadows', -100, 100, 1], ['Blancs', 'whites', -100, 100, 1], ['Noirs', 'blacks', -100, 100, 1]]
-  .forEach(([l, k, a, b, s]) => slider($('#sLight'), l, a, b, s, ...prop(k)));
-[['Température', 'temp', -100, 100, 1], ['Teinte', 'tint', -100, 100, 1], ['Vibrance', 'vibrance', -100, 100, 1], ['Saturation', 'saturation', -100, 100, 1]]
-  .forEach(([l, k, a, b, s]) => slider($('#sColor'), l, a, b, s, ...prop(k)));
-slider($('#sGrain'), 'Quantité', 0, 100, 1, ...prop('grain'));
-slider($('#sGrain'), 'Taille', 0, 100, 1, ...prop('grainSize'));
-let band = 0;
+const many = (box, list) => list.forEach(([l, k, a = -100, b = 100, s = 1, d = 0]) => slider($(box), l, a, b, s, ...prop(k), d));
+many('#sLight', [['Exposition', 'exposure', -5, 5, .05], ['Contraste', 'contrast'], ['Hautes lumières', 'highlights'], ['Ombres', 'shadows'], ['Blancs', 'whites'], ['Noirs', 'blacks'], ['Clarté', 'clarity']]);
+many('#sColor', [['Température', 'temp'], ['Teinte', 'tint'], ['Vibrance', 'vibrance'], ['Saturation', 'saturation']]);
+many('#sParam', [['Hautes lumières', 'pHighs'], ['Tons clairs', 'pLights'], ['Tons foncés', 'pDarks'], ['Ombres', 'pShadows']]);
+many('#sFx', [['Grain', 'grain', 0], ['Taille du grain', 'grainSize', 0, 100, 1, 25], ['Vignettage', 'vignette']]);
+let band = 0, zone = 0;
 [['Teinte', 'hue'], ['Saturation', 'sat'], ['Luminance', 'lum']].forEach(([l, k]) =>
   slider($('#sHsl'), l, -100, 100, 1, () => P.hsl[k][band], v => P.hsl[k][band] = v));
 BAND_FR.forEach((n, i) => $('#bands').append(el('button', {
-  className: 'sw' + (i ? '' : ' on'), title: n, style: 'background:' + BAND_COL[i],
-  onclick: e => { band = i; [...$('#bands').children].forEach((b, j) => b.classList.toggle('on', j === i)); syncAll(); }
+  className: 'sw' + (i ? '' : ' on'), title: n, ariaLabel: n, style: 'background:' + BAND_COL[i],
+  onclick: () => { band = i; [...$('#bands').children].forEach((b, j) => b.classList.toggle('on', j === i)); syncAll(); }
 })));
-const syncAll = () => syncers.forEach(f => f());
+['Ombres', 'Tons moyens', 'Hautes lumières', 'Global'].forEach((n, i) => $('#cgCh').append(el('button', {
+  className: 'chip' + (i ? '' : ' on'), textContent: n,
+  onclick: () => { zone = i; [...$('#cgCh').children].forEach((b, j) => b.classList.toggle('on', j === i)); syncAll(); }
+})));
+[['Teinte', 'hue', 0, 360], ['Saturation', 'sat', 0, 100], ['Luminance', 'lum', -100, 100]].forEach(([l, k, a, b]) =>
+  slider($('#sCg'), l, a, b, 1, () => P.cg[k][zone], v => P.cg[k][zone] = v));
+const hueInp = $('#sCg input'), hueTint = () => hueInp.style.accentColor = `hsl(${hueInp.value} 85% 60%)`; // le curseur prend la teinte choisie
+hueInp.addEventListener('input', hueTint); syncers.push(hueTint);
+slider($('#sCgAll'), 'Balance', -100, 100, 1, () => P.cg.bal, v => P.cg.bal = v);
+slider($('#sCgAll'), 'Fusion', 0, 100, 1, () => P.cg.blend, v => P.cg.blend = v, 50);
+['Rouge', 'Vert', 'Bleu'].forEach((n, i) => [['teinte', 'hue'], ['satur.', 'sat']].forEach(([l, k]) =>
+  slider($('#sCal'), n + ', ' + l, -100, 100, 1, () => P.cal[k][i], v => P.cal[k][i] = v)));
+slider($('#sInt'), 'Intensité', 0, 100, 1, () => Math.round(S.k * 100), v => setIntensity(v / 100), 100);
+const syncAll = () => { syncers.forEach(f => f()); $('#sInt').hidden = !S.base; };
 
 /* ---------- balance des blancs ---------- */
 let wbPick = false;
@@ -365,7 +565,7 @@ function applyWB(R, G_, B) {
   if (R < 1e-4 || G_ < 1e-4 || B < 1e-4) return;
   const t = clamp((B - R) / (.3 * (R + B)), -1, 1), m = (R * (1 + .3 * t) + B * (1 - .3 * t)) / 2;
   P.temp = Math.round(t * 100); P.tint = Math.round(clamp(500 * (1 - m / G_), -100, 100));
-  syncAll(); schedule();
+  syncAll(); schedule(); commit();
 }
 function meanLinear(img, x0, y0, x1, y1, step) {
   let r = 0, g = 0, b = 0, n = 0; const d = img.data, W = img.width;
@@ -406,13 +606,13 @@ function setCropMode(on) {
   cropOv.hidden = !on; $('#cmp').hidden = on || !photos[cur];
   if (photos[cur]) { rebuildSrc(photos[cur]); if (on) { placeOverlay(); showBox(); } render(); }
 }
-AR.forEach(([n, v]) => $('#arCh').append(el('button', { className: 'chip', textContent: n, onclick: () => { G().ar = v; fitAspect(); drawAr(); showBox(); } })));
+AR.forEach(([n, v]) => $('#arCh').append(el('button', { className: 'chip', textContent: n, onclick: () => { G().ar = v; fitAspect(); drawAr(); showBox(); commit(); } })));
 function drawAr() { [...$('#arCh').children].forEach((b, i) => b.classList.toggle('on', AR[i][1] === G().ar)); }
 syncers.push(drawAr);
 slider($('#sCrop'), 'Redresser', -45, 45, .1, () => G().angle, v => { G().angle = v; if (photos[cur]) rebuildSrc(photos[cur]); });
-function rotate90(d) { const g = G(); g.r = (g.r + d + 4) % 4; Object.assign(g, { cx: 0, cy: 0, cw: 1, ch: 1 }); fitAspect(); if (photos[cur]) rebuildSrc(photos[cur]); showBox(); schedule(); }
+function rotate90(d) { const g = G(); g.r = (g.r + d + 4) % 4; Object.assign(g, { cx: 0, cy: 0, cw: 1, ch: 1 }); fitAspect(); if (photos[cur]) rebuildSrc(photos[cur]); showBox(); schedule(); commit(); }
 $('#rotL').onclick = () => rotate90(-1); $('#rotR').onclick = () => rotate90(1);
-$('#cropReset').onclick = () => { Object.assign(G(), newGeo()); if (photos[cur]) rebuildSrc(photos[cur]); syncAll(); showBox(); schedule(); };
+$('#cropReset').onclick = () => { Object.assign(G(), newGeo()); if (photos[cur]) rebuildSrc(photos[cur]); syncAll(); showBox(); schedule(); commit(); };
 const np = e => { const r = cropOv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
 let cdrag = null;
 cropBox.onpointerdown = e => {
@@ -438,8 +638,8 @@ cropBox.onpointermove = e => {
   }
   showBox();
 };
-cropBox.onpointerup = cropBox.onpointercancel = () => { cdrag = null; };
-new ResizeObserver(placeOverlay).observe(view);
+cropBox.onpointerup = cropBox.onpointercancel = () => { if (cdrag) commit(); cdrag = null; };
+const ro = new ResizeObserver(placeOverlay); ro.observe(view); ro.observe($('#stage'));
 
 /* ---------- courbe ---------- */
 const cc = $('#curve'), cctx = cc.getContext('2d'); let chan = 'rgb', drag = -1;
@@ -460,7 +660,7 @@ cc.onpointerdown = e => {
   const pts = P.curves[chan], pos = cpos(e); cc.setPointerCapture(e.pointerId);
   drag = nearest(pts, pos);
   if (drag < 0) { pts.push([clamp(pos[0]), clamp(pos[1])]); pts.sort((a, b) => a[0] - b[0]); drag = nearest(pts, pos); }
-  drawCurve();
+  drawCurve(); schedule();
 };
 cc.onpointermove = e => {
   if (drag < 0) return; const pts = P.curves[chan], [x, y] = cpos(e), last = pts.length - 1;
@@ -471,79 +671,136 @@ cc.onpointermove = e => {
 cc.onpointerup = e => {
   if (drag < 0) return; const pts = P.curves[chan], [x, y] = cpos(e);
   if (drag > 0 && drag < pts.length - 1 && (x < -.1 || x > 1.1 || y < -.1 || y > 1.1)) { pts.splice(drag, 1); drawCurve(); schedule(); }
-  drag = -1;
+  drag = -1; commit();
 };
-cc.ondblclick = e => { const pts = P.curves[chan], i = nearest(pts, cpos(e)); if (i > 0 && i < pts.length - 1) { pts.splice(i, 1); drawCurve(); schedule(); } };
-$('#curveReset').onclick = () => { P.curves[chan] = idCurve(); drawCurve(); schedule(); };
+cc.ondblclick = e => { const pts = P.curves[chan], i = nearest(pts, cpos(e)); if (i > 0 && i < pts.length - 1) { pts.splice(i, 1); drawCurve(); schedule(); commit(); } };
+$('#curveReset').onclick = () => { P.curves[chan] = idCurve(); drawCurve(); schedule(); commit(); };
 
 /* ---------- presets ---------- */
-const MAP = { Exposure2012: 'exposure', Contrast2012: 'contrast', Highlights2012: 'highlights', Shadows2012: 'shadows', Whites2012: 'whites', Blacks2012: 'blacks',
-  Vibrance: 'vibrance', Saturation: 'saturation', Tint: 'tint', GrainAmount: 'grain', GrainSize: 'grainSize' };
+const MAP = { Exposure2012: 'exposure', Contrast2012: 'contrast', Highlights2012: 'highlights', Shadows2012: 'shadows', Whites2012: 'whites', Blacks2012: 'blacks', Clarity2012: 'clarity',
+  IncrementalTemperature: 'temp', IncrementalTint: 'tint', Vibrance: 'vibrance', Saturation: 'saturation',
+  ParametricShadows: 'pShadows', ParametricDarks: 'pDarks', ParametricLights: 'pLights', ParametricHighlights: 'pHighs',
+  PostCropVignetteAmount: 'vignette', GrainAmount: 'grain', GrainSize: 'grainSize' };
+/* réglages rangés dans des tableaux : clé Lightroom -> [groupe, liste, index] */
+const AMAP = { RedHue: ['cal', 'hue', 0], GreenHue: ['cal', 'hue', 1], BlueHue: ['cal', 'hue', 2], RedSaturation: ['cal', 'sat', 0], GreenSaturation: ['cal', 'sat', 1], BlueSaturation: ['cal', 'sat', 2],
+  SplitToningShadowHue: ['cg', 'hue', 0], SplitToningShadowSaturation: ['cg', 'sat', 0], ColorGradeShadowLum: ['cg', 'lum', 0],
+  ColorGradeMidtoneHue: ['cg', 'hue', 1], ColorGradeMidtoneSat: ['cg', 'sat', 1], ColorGradeMidtoneLum: ['cg', 'lum', 1],
+  SplitToningHighlightHue: ['cg', 'hue', 2], SplitToningHighlightSaturation: ['cg', 'sat', 2], ColorGradeHighlightLum: ['cg', 'lum', 2],
+  ColorGradeGlobalHue: ['cg', 'hue', 3], ColorGradeGlobalSat: ['cg', 'sat', 3], ColorGradeGlobalLum: ['cg', 'lum', 3],
+  ParametricShadowSplit: ['split', 0], ParametricMidtoneSplit: ['split', 1], ParametricHighlightSplit: ['split', 2],
+  SplitToningBalance: ['cg', 'bal'], ColorGradeBlending: ['cg', 'blend'] };
+BANDS.forEach((b, i) => { AMAP['HueAdjustment' + b] = ['hsl', 'hue', i]; AMAP['SaturationAdjustment' + b] = ['hsl', 'sat', i]; AMAP['LuminanceAdjustment' + b] = ['hsl', 'lum', i]; });
+const UNSUP = { Texture: 'texture', Dehaze: 'correction du voile', ShadowTint: 'teinte des ombres' };
 function parsePreset(text, fname) {
   const kv = {}, seqs = {};
-  const cs = text.match(/crs:ToneCurvePV2012(?:Red|Green|Blue)?/g) ? true : false;
   if (/<x:xmpmeta|<rdf:RDF/i.test(text)) {
+    text = text.replace(/<crs:Look>[\s\S]*?<\/crs:Look>/g, ''); // réglages internes du profil Adobe, pas ceux du preset
     for (const m of text.matchAll(/crs:([A-Za-z0-9]+)="([^"]*)"/g)) kv[m[1]] = m[2];
     for (const m of text.matchAll(/<crs:([A-Za-z0-9]+)>([^<]+)<\/crs:\1>/g)) kv[m[1]] = m[2].trim();
     for (const m of text.matchAll(/<crs:(ToneCurvePV2012(?:Red|Green|Blue)?)>([\s\S]*?)<\/crs:\1>/g))
       seqs[m[1]] = [...m[2].matchAll(/<rdf:li>\s*([-\d.]+)\s*,\s*([-\d.]+)\s*<\/rdf:li>/g)].map(a => [+a[1], +a[2]]);
-    for (const m of text.matchAll(/<crs:Name>[\s\S]*?<rdf:li[^>]*>([^<]+)<\/rdf:li>/g)) kv.__name = m[1];
+    const nm = text.match(/<crs:Name>\s*<rdf:Alt>\s*<rdf:li[^>]*>([^<]+)<\/rdf:li>/); if (nm) kv.__name = el('textarea', { innerHTML: nm[1] }).value;
   } else {
     for (const m of text.matchAll(/(ToneCurvePV2012(?:Red|Green|Blue)?)\s*=\s*\{([^}]*)\}/g)) {
       const n = m[2].split(',').map(s => parseFloat(s)).filter(v => !isNaN(v)), a = [];
       for (let i = 0; i + 1 < n.length; i += 2) a.push([n[i], n[i + 1]]); seqs[m[1]] = a;
     }
-    for (const m of text.matchAll(/\b([A-Za-z0-9]+)\s*=\s*(-?[\d.]+)\s*,/g)) kv[m[1]] = m[2];
+    for (const m of text.matchAll(/\b([A-Za-z0-9]+)\s*=\s*"?(-?[\d.]+|true)"?\s*,/g)) kv[m[1]] = m[2];
     const nm = text.match(/internalName\s*=\s*"([^"]*)"/); if (nm) kv.__name = nm[1];
   }
-  const p = neutral(); let n = 0;
-  for (const [src, dst] of Object.entries(MAP)) if (kv[src] !== undefined && !isNaN(+kv[src])) { p[dst] = +kv[src]; n++; }
-  if (kv.Temperature !== undefined && Math.abs(+kv.Temperature) <= 100) { p.temp = +kv.Temperature; n++; }
-  BANDS.forEach((b, i) => {
-    [['hue', 'HueAdjustment'], ['sat', 'SaturationAdjustment'], ['lum', 'LuminanceAdjustment']].forEach(([k, pre]) => {
-      const v = kv[pre + b]; if (v !== undefined && !isNaN(+v)) { p.hsl[k][i] = +v; n++; }
-    });
-  });
+  const p = neutral(), num = k => kv[k] !== undefined && kv[k] !== '' && !isNaN(+kv[k]); let n = 0;
+  for (const [src, dst] of Object.entries(MAP)) if (num(src)) { p[dst] = +kv[src]; n++; }
+  for (const [src, [g, a, i]] of Object.entries(AMAP)) if (num(src)) { if (i === undefined) p[g][a] = +kv[src]; else p[g][a][i] = +kv[src]; n++; }
+  const [s1, s2, s3] = p.split; if (!(s1 > 0 && s1 < s2 && s2 < s3 && s3 < 100)) p.split = [25, 50, 75];
+  const skip = Object.keys(UNSUP).filter(k => num(k) && +kv[k]).map(k => UNSUP[k]);
+  /* balance absolue en kelvins : n'a de sens que sur un RAW, température et teinte vont ensemble */
+  if (num('Temperature') && Math.abs(+kv.Temperature) > 100) skip.push('balance des blancs RAW');
+  else { if (num('Temperature')) { p.temp = +kv.Temperature; n++; } if (num('Tint')) { p.tint = +kv.Tint; n++; } }
+  if (/^true$/i.test(kv.ConvertToGrayscale || '')) { p.saturation = -100; n++; }
   [['rgb', 'ToneCurvePV2012'], ['r', 'ToneCurvePV2012Red'], ['g', 'ToneCurvePV2012Green'], ['b', 'ToneCurvePV2012Blue']].forEach(([k, key]) => {
     const a = seqs[key]; if (a && a.length >= 2) {
-      const pts = a.map(([x, y]) => [clamp(x / 255), clamp(y / 255)]).sort((u, v) => u[0] - v[0]).filter((q, i, ar) => !i || q[0] - ar[i - 1][0] > .004);
+      const pts = a.map(([x, y]) => [clamp(x / 255), clamp(y / 255)]).sort((u, v) => u[0] - v[0]).filter((q, i, ar) => !i || q[0] - ar[i - 1][0] > .003);
       if (pts.length >= 2) { p.curves[k] = pts; n++; }
     }
   });
-  return n ? { name: kv.__name || fname.replace(/\.[^.]+$/, ''), params: p, count: n } : null;
+  return n ? { name: kv.__name || fname.replace(/\.[^.]+$/, ''), params: p, count: n, skip, v: 2 } : null;
 }
 function lerpPreset(b, k) {
-  const p = neutral();
-  for (const key of ['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks', 'temp', 'tint', 'vibrance', 'saturation', 'grain']) p[key] = b[key] * k;
-  p.grainSize = b.grainSize;
-  for (const a of ['hue', 'sat', 'lum']) p.hsl[a] = b.hsl[a].map(v => v * k);
-  for (const c of ['rgb', 'r', 'g', 'b']) p.curves[c] = b.curves[c].map(([x, y]) => [x, x + k * (y - x)]);
+  const p = clone(b);
+  for (const key of SCALARS) p[key] = b[key] * k;
+  for (const [g, a] of ARRAYS) p[g][a] = b[g][a].map(v => v * k);
+  for (const c in p.curves) p.curves[c] = b.curves[c].map(([x, y]) => [x, x + k * (y - x)]);
   return p;
 }
-function applyBase() { if (!base) return; P = lerpPreset(base, +$('#intensity').value / 100); syncAll(); drawCurve(); schedule(); }
-function drawPresets() {
-  const box = $('#presetList'); box.replaceChildren();
-  presets.forEach((pr, i) => box.append(el('div', { className: 'preset' }, [
-    el('button', { className: 'name' + (i === activePreset ? ' on' : ''), textContent: pr.name, onclick: () => {
-      activePreset = i; base = pr.params; $('#intensity').value = 100; $('#intensity').nextElementSibling.textContent = 100; applyBase(); drawPresets();
-      $('#presetInfo').textContent = pr.count + ' réglages lus dans « ' + pr.name + ' ».';
-    } }),
-    el('button', { textContent: '×', onclick: () => { presets.splice(i, 1); if (activePreset === i) { activePreset = -1; base = null; } else if (activePreset > i) activePreset--; store.set('presets', presets); drawPresets(); } })
-  ])));
+/* change l'intensité sans perdre les retouches faites à la main : on n'ajoute que l'écart dû au preset */
+function setIntensity(k) {
+  if (!S.base) return;
+  const a = lerpPreset(S.base, S.k), b = lerpPreset(S.base, k), add = (v, x, y) => Math.round((v + y - x) * 1e4) / 1e4;
+  for (const key of SCALARS) P[key] = add(P[key], a[key], b[key]);
+  for (const [g, l] of ARRAYS) P[g][l] = P[g][l].map((v, i) => add(v, a[g][l][i], b[g][l][i]));
+  for (const c in P.curves) if (JSON.stringify(P.curves[c]) === JSON.stringify(a.curves[c])) P.curves[c] = b.curves[c];
+  S.k = k; syncAll(); drawCurve();
 }
-$('#fPresets').onchange = async e => {
-  const bad = [];
-  for (const f of e.target.files) { const pr = parsePreset(await f.text(), f.name); pr ? presets.push(pr) : bad.push(f.name); }
-  e.target.value = ''; store.set('presets', presets); drawPresets();
-  if (bad.length) alert('Aucun réglage reconnu dans : ' + bad.join(', '));
+
+/* presets intégrés (builtin.js, facultatif) + presets importés, gardés sur l'appareil */
+const builtins = typeof BUILTIN === 'undefined' ? [] : BUILTIN.map(([f, t]) => parsePreset(t, f)).filter(Boolean);
+let hiddenB = store.get('hiddenBuiltins', []);
+/* l'ancienne version stockait aussi les presets intégrés : on reprend alors la version à jour */
+let mine = store.get('presets', []).filter(p => p && p.params && (p.v || !builtins.some(b => b.name === p.name))).map(p => Object.assign({}, p, { params: upgrade(p.params) }));
+const allPresets = () => [...builtins.filter(b => !hiddenB.includes(b.name) && !mine.some(m => m.name === b.name)), ...mine];
+function savePresets() { if (!store.set('presets', mine) | !store.set('hiddenBuiltins', hiddenB)) toast("Stockage indisponible : les presets seront perdus en fermant l'appli"); }
+function addMine(pr) { mine = mine.filter(m => m.name !== pr.name); mine.push(pr); }
+function presetNote() {
+  const pr = S.base && allPresets().find(p => p.name === S.name), e = $('#presetInfo'); e.textContent = '';
+  if (!pr) return;
+  if (!pr.v) e.textContent = "Importé avec l'ancienne version : réimporte le fichier pour un rendu plus fidèle.";
+  else if (pr.skip && pr.skip.length) e.textContent = 'Non pris en charge dans ce preset : ' + pr.skip.join(', ') + '.';
+}
+let tiny = null;
+function tinySrc() {
+  const ph = photos[cur]; if (!ph) return null;
+  const s = ph.src, w = 132, h = 88, k = Math.max(w / s.width, h / s.height), c0 = el('canvas', { width: s.width, height: s.height }); ctx2d(c0).putImageData(s, 0, 0);
+  const c = el('canvas', { width: w, height: h }), x = ctx2d(c, true); x.imageSmoothingQuality = 'high'; x.drawImage(c0, (w - s.width * k) / 2, (h - s.height * k) / 2, s.width * k, s.height * k);
+  return x.getImageData(0, 0, w, h);
+}
+function drawPresets() {
+  if (!$('[data-tab=Presets]').classList.contains('on')) return;
+  const src = tinySrc();
+  $('#presetList').replaceChildren(...allPresets().map(pr => {
+    const on = !!S.base && S.name === pr.name, kids = [el('span', { textContent: pr.name })];
+    if (src) { const c = el('canvas', { width: src.width, height: src.height }); ctx2d(c).putImageData(develop(src, Object.assign({}, pr.params, { grain: 0 })), 0, 0); kids.unshift(c); }
+    else kids[0].style.padding = '9px 34px 2px 9px';
+    const b = el('button', { className: 'name' + (on ? ' on' : ''), onclick: () => {
+      S.base = clone(pr.params); S.name = pr.name; S.k = 1; P = S.P = lerpPreset(S.base, 1); syncAll(); drawCurve(); commit(); markPreset(); render();
+    } }, kids); b.dataset.n = pr.name; b.setAttribute('aria-pressed', on);
+    return el('div', { className: 'preset' }, [b, el('button', { className: 'del', ariaLabel: 'Supprimer ' + pr.name, onclick: () => {
+      if (!confirm('Supprimer le preset « ' + pr.name + ' » ?')) return;
+      mine = mine.filter(m => m.name !== pr.name); if (builtins.some(x => x.name === pr.name) && !hiddenB.includes(pr.name)) hiddenB.push(pr.name);
+      savePresets(); drawPresets();
+    } }, [el('i', { textContent: '×' })])]);
+  }));
+  $('#restore').hidden = !hiddenB.length; markPreset();
+}
+function markPreset() { document.querySelectorAll('.preset .name').forEach(b => { const on = !!S.base && b.dataset.n === S.name; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); presetNote(); }
+async function importPresets(files) {
+  const bad = []; let n = 0;
+  for (const f of files) { const pr = parsePreset(await f.text(), f.name); if (pr) { addMine(pr); n++; } else bad.push(f.name); }
+  toast(bad.length ? 'Aucun réglage reconnu dans : ' + bad.join(', ') : n + (n > 1 ? ' presets importés' : ' preset importé'));
+  if (n) savePresets(); drawPresets();
+}
+$('#fPresets').onchange = e => { const f = [...e.target.files]; e.target.value = ''; importPresets(f); };
+$('#savePreset').onclick = () => {
+  const name = (prompt('Nom du preset', S.base ? S.name + ' perso' : 'Mon preset') || '').trim(); if (!name) return;
+  if (allPresets().some(p => p.name === name) && !confirm('« ' + name + ' » existe déjà. Le remplacer ?')) return;
+  addMine({ name, params: clone(P), v: 2 }); S.base = clone(P); S.name = name; S.k = 1; savePresets(); commit(); syncAll(); drawPresets();
 };
-$('#intensity').oninput = e => { e.target.nextElementSibling.textContent = e.target.value; applyBase(); };
-$('#resetAll').onclick = () => { P = neutral(); base = null; activePreset = -1; syncAll(); drawCurve(); drawPresets(); schedule(); };
+$('#restore').onclick = () => { hiddenB = []; savePresets(); drawPresets(); };
+$('#resetAll').onclick = () => { Object.assign(S, newLook()); P = S.P; syncAll(); drawCurve(); markPreset(); schedule(); commit(); };
 
 /* ---------- export ---------- */
-const qOut = $('#quality').nextElementSibling;
-$('#quality').oninput = e => qOut.textContent = e.target.value;
-$('#fmt').onchange = e => $('#qRow').hidden = e.target.value !== 'jpg';
+$('#quality').oninput = e => e.target.nextElementSibling.textContent = e.target.value;
+$('#fmt').onchange = e => $('#qRow').hidden = $('#gpsRow').hidden = e.target.value !== 'jpg';
+$('#noGps').checked = store.get('noGps', false); $('#noGps').onchange = e => store.set('noGps', e.target.checked);
 
 /* recopie le segment EXIF (APP1) de l'original dans le JPEG exporté, orientation remise à 1 (pixels déjà redressés) */
 function findExif(b) {
@@ -557,19 +814,32 @@ function findExif(b) {
   }
   return null;
 }
-/* orientation remise à 1 et champ Software remplacé : l'IFD0 est réécrit en fin de segment
-   (les autres données ne bougent pas, leurs offsets restent valides) */
+/* IFD0 réécrit en fin de segment (les autres offsets restent valides) : orientation à 1, champ Software remplacé,
+   dimensions à jour, miniature d'origine effacée, et GPS effacé si demandé */
 const SOFTWARE = 'CraffissPhoto';
-function patchExif(seg) {
+function patchExif(seg, w, h, noGps) {
   const t = 10, le = seg[t] === 0x49, dv0 = new DataView(seg.buffer, seg.byteOffset, seg.length);
+  const SZ = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
+  const each = (ifd, fn) => { const n = dv0.getUint16(ifd, le); for (let k = 0; k < n; k++) { const e = ifd + 2 + k * 12; fn(dv0.getUint16(e, le), e); } return n; };
   try {
-    const ifd = t + dv0.getUint32(t + 4, le), n = dv0.getUint16(ifd, le), ents = [];
-    for (let k = 0; k < n; k++) {
-      const e = ifd + 2 + k * 12, tag = dv0.getUint16(e, le);
+    const ifd = t + dv0.getUint32(t + 4, le), ents = [];
+    const n = each(ifd, (tag, e) => {
       if (tag === 0x0112) dv0.setUint16(e + 8, 1, le);
+      if (tag === 0x8769) each(t + dv0.getUint32(e + 8, le), (g, x) => {
+        if (g === 0xA002 || g === 0xA003) { dv0.setUint16(x + 2, 4, le); dv0.setUint32(x + 4, 1, le); dv0.setUint32(x + 8, g === 0xA002 ? w : h, le); }
+      });
+      if (tag === 0x8825 && noGps) {
+        const g = t + dv0.getUint32(e + 8, le), c = each(g, (_, x) => {
+          const len = (SZ[dv0.getUint16(x + 2, le)] || 1) * dv0.getUint32(x + 4, le), o = t + dv0.getUint32(x + 8, le);
+          if (len > 4) seg.fill(0, o, o + len);
+        });
+        seg.fill(0, g, g + 2 + c * 12 + 4); return;
+      }
       if (tag !== 0x0131) ents.push([tag, seg.slice(e, e + 12)]);
-    }
-    const next = dv0.getUint32(ifd + 2 + n * 12, le), str = new TextEncoder().encode(SOFTWARE + '\0');
+    });
+    const next = dv0.getUint32(ifd + 2 + n * 12, le);
+    if (next) { let o = 0, len = 0; each(t + next, (tag, e) => { if (tag === 0x0201) o = dv0.getUint32(e + 8, le); if (tag === 0x0202) len = dv0.getUint32(e + 8, le); }); if (o) seg.fill(0, t + o, t + o + len); }
+    const str = new TextEncoder().encode(SOFTWARE + '\0');
     const base = (seg.length - t + 1) & ~1, cnt = ents.length + 1, strOff = base + 2 + cnt * 12 + 4, total = t + strOff + str.length;
     if (total > 65537) return seg;
     const sw = new Uint8Array(12), sd = new DataView(sw.buffer);
@@ -578,54 +848,66 @@ function patchExif(seg) {
     const out = new Uint8Array(total), dv = new DataView(out.buffer); out.set(seg);
     let p = t + base; dv.setUint16(p, cnt, le); p += 2;
     for (const [, b] of ents) { out.set(b, p); p += 12; }
-    dv.setUint32(p, next, le); out.set(str, t + strOff);
+    dv.setUint32(p, 0, le); out.set(str, t + strOff);
     dv.setUint32(t + 4, base, le); dv.setUint16(2, total - 2);
     return out;
-  } catch { return seg; }
+  } catch { return noGps ? null : seg; } // EXIF illisible : sans garantie sur le GPS, on ne le recopie pas
 }
-async function withExif(out, orig) {
+async function withExif(out, orig, w, h) {
   let exif = findExif(new Uint8Array(await orig.slice(0, 256 * 1024).arrayBuffer()));
+  exif = exif && patchExif(exif, w, h, $('#noGps').checked);
   if (!exif) return out;
-  exif = patchExif(exif);
   const o = new Uint8Array(await out.arrayBuffer());
   let p = 2; // saute SOI et un éventuel APP0 JFIF (l'EXIF doit suivre SOI)
   if (o[2] === 0xFF && o[3] === 0xE0) p = 4 + (o[4] << 8 | o[5]);
   return new Blob([o.subarray(0, 2), exif, o.subarray(p)], { type: 'image/jpeg' });
 }
+/* la taille maximale d'un canvas dépend de l'appareil : on la teste au lieu de la supposer */
+function canvasOK(w, h) {
+  const c = el('canvas', { width: w, height: h });
+  try { const x = ctx2d(c, true); x.fillRect(w - 1, h - 1, 1, 1); return x.getImageData(w - 1, h - 1, 1, 1).data[3] === 255; } catch { return false; } finally { c.width = c.height = 0; }
+}
 let results = [];
 async function exportPhoto(ph, onRows) {
   const { im, u } = await loadImg(ph.file);
-  const iw = im.naturalWidth, ih = im.naturalHeight, g = ph.geo, { Wr, Hr } = frameDims(iw, ih, g);
-  const k = Math.min(1, Math.sqrt(MAX_PIX / (g.cw * Wr * g.ch * Hr)));
+  const iw = im.naturalWidth, ih = im.naturalHeight, g = ph.geo, { Wr, Hr } = frameDims(iw, ih, g), cw = g.cw * Wr, ch = g.ch * Hr;
+  const want = +$('#size').value, k0 = want ? Math.min(1, want / Math.max(cw, ch)) : 1;
+  let k = Math.min(k0, Math.sqrt(MAX_PIX / (cw * ch)));
+  if (cw * ch * k * k > SAFE_PIX && !canvasOK(Math.round(cw * k), Math.round(ch * k))) k = Math.sqrt(SAFE_PIX / (cw * ch));
   const c = drawGeo(im, iw, ih, g, k), cx = ctx2d(c, true), w = c.width, h = c.height;
   URL.revokeObjectURL(u);
-  const data = cx.getImageData(0, 0, w, h), T = prepare(P, Math.max(w, h));
-  for (let y = 0; y < h; y += 128) { process(data, y, Math.min(h, y + 128), T); onRows(y / h); await new Promise(r => setTimeout(r)); }
-  cx.putImageData(data, 0, 0);
+  const T = prepare(ph.look.P, w, h, blurMap(c));
+  for (let y = 0; y < h; y += 128) { // bande par bande, pour ne pas dupliquer toute l'image en mémoire
+    const d = cx.getImageData(0, y, w, Math.min(128, h - y)); process(d, y, T); cx.putImageData(d, 0, y);
+    onRows(y / h); await new Promise(r => setTimeout(r));
+  }
   const jpg = $('#fmt').value === 'jpg';
   let blob = await new Promise(r => c.toBlob(r, jpg ? 'image/jpeg' : 'image/png', jpg ? +$('#quality').value / 100 : 1));
-  if (!blob) throw new Error('encodage impossible');
-  if (jpg) blob = await withExif(blob, ph.file);
-  return { blob, name: ph.name + '_preset.' + (jpg ? 'jpg' : 'png'), shrunk: k < 1 ? `${w}×${h}` : '' };
+  c.width = c.height = 0;
+  if (!blob) throw new Error('encodage impossible, essaie une taille plus petite');
+  if (jpg) blob = await withExif(blob, ph.file, w, h);
+  return { blob, name: ph.name + '_preset.' + (jpg ? 'jpg' : 'png'), w, h, shrunk: k < k0 - 1e-9 };
 }
 async function runExport(list) {
   if (!list.length) return;
-  const prog = $('#prog'), st = $('#expStatus'); prog.hidden = false; $('#btnSave').hidden = true; results = [];
-  document.querySelectorAll('#panel button').forEach(b => b.disabled = true);
-  try {
-    for (let i = 0; i < list.length; i++) {
-      st.textContent = `Traitement ${i + 1}/${list.length}…`;
-      const r = await exportPhoto(list[i], f => prog.value = (i + f) / list.length);
-      results.push(r);
-      if (r.shrunk) st.textContent = `Attention : ${list[i].name} réduite à ${r.shrunk} (limite du navigateur).`;
-    }
-    prog.value = 1; st.textContent = `${results.length} fichier(s) prêt(s).`;
-    $('#btnSave').hidden = false; $('#btnSave').textContent = 'Enregistrer / Partager (' + results.length + ')';
-  } catch (err) { st.textContent = 'Erreur : ' + err.message; }
-  document.querySelectorAll('#panel button').forEach(b => b.disabled = false);
+  const prog = $('#prog'), st = $('#expStatus'), lock = [...document.querySelectorAll('button,input,select')].filter(b => !b.disabled);
+  prog.hidden = false; prog.value = 0; $('#btnSave').hidden = true; results = []; const errs = [];
+  document.activeElement?.blur(); lock.forEach(b => b.disabled = true); st.classList.remove('warn');
+  for (let i = 0; i < list.length; i++) {
+    st.textContent = `Traitement ${i + 1}/${list.length}…`;
+    try { results.push(await exportPhoto(list[i], f => prog.value = (i + f) / list.length)); } catch (err) { errs.push(`${list[i].name} : ${err.message}`); }
+  }
+  lock.forEach(b => b.disabled = false); prog.hidden = true;
+  const n = results.length, small = results.filter(r => r.shrunk), msg = [];
+  if (n) msg.push(n === 1 ? `Photo prête : ${results[0].w} × ${results[0].h} px, ${(results[0].blob.size / 1e6).toFixed(1).replace('.', ',')} Mo.` : `${n} photos prêtes, ${(results.reduce((a, r) => a + r.blob.size, 0) / 1e6).toFixed(0)} Mo au total.`);
+  if (small.length) msg.push(`Attention, définition réduite par la limite du navigateur : ${small.map(r => `${r.name} (${r.w} × ${r.h})`).join(', ')}.`);
+  if (errs.length) msg.push('Échec : ' + errs.join(' ; ') + '.');
+  st.textContent = msg.join(' '); st.classList.toggle('warn', !!(small.length || errs.length));
+  $('#btnSave').hidden = !n; $('#btnSave').textContent = n > 1 ? `Enregistrer / Partager (${n})` : 'Enregistrer / Partager';
+  $('#btnSave').scrollIntoView({ block: 'nearest' });
 }
 $('#btnExport').onclick = () => runExport(photos[cur] ? [photos[cur]] : []);
-$('#btnExportAll').onclick = () => runExport(photos);
+$('#btnExportAll').onclick = () => runExport([...photos]);
 $('#btnSave').onclick = async () => {
   const files = results.map(r => new File([r.blob], r.name, { type: r.blob.type }));
   if (navigator.canShare && navigator.canShare({ files })) {
@@ -636,15 +918,15 @@ $('#btnSave').onclick = async () => {
 
 /* ---------- onglets ---------- */
 const tabs = [...document.querySelectorAll('.tab')];
-tabs.forEach((t, i) => $('#nav').append(el('button', { textContent: t.dataset.tab, className: i ? '' : 'on', onclick: e => {
-  [...$('#nav').children].forEach(b => b.classList.toggle('on', b === e.target));
-  tabs.forEach(x => x.classList.toggle('on', x === t)); setCropMode(t.dataset.tab === 'Recadrer'); if (t.dataset.tab === 'Courbe') drawCurve();
-} })));
-tabs[0].classList.add('on');
-addEventListener('resize', drawCurve);
-/* presets intégrés (fichier local optionnel, non publié) */
-if (typeof BUILTIN !== 'undefined') BUILTIN.forEach(([f, t]) => { const pr = parsePreset(t, f); if (pr && !presets.some(x => x.name === pr.name)) presets.push(pr); });
-drawPresets();
+function openTab(t) {
+  [...$('#nav').children].forEach((b, i) => { const on = tabs[i] === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ inline: 'center', block: 'nearest' }); });
+  tabs.forEach(x => x.classList.toggle('on', x === t)); $('#panel').scrollTop = 0;
+  setCropMode(t.dataset.tab === 'Recadrer'); if (t.dataset.tab === 'Courbe') drawCurve(); drawPresets();
+}
+$('#nav').setAttribute('role', 'tablist');
+tabs.forEach(t => $('#nav').append(Object.assign(el('button', { textContent: t.dataset.tab, onclick: () => openTab(t) }), { role: 'tab' })));
+addEventListener('resize', () => { drawCurve(); placeOverlay(); });
+openTab(tabs[0]); syncAll(); commit(); drawThumbs();
 </script>
 </body>
 </html>
